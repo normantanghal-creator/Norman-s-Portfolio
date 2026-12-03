@@ -24,6 +24,7 @@ export async function verifyGoogle(credential) {
   const { payload } = await jwtVerify(credential, googleKeys, {
     issuer: ["https://accounts.google.com", "accounts.google.com"],
     audience: process.env.GOOGLE_CLIENT_ID,
+    algorithms: ["RS256"],
   });
   const email = String(payload.email || "").toLowerCase();
   if (payload.email_verified !== true || !allowedEmails().includes(email)) return null;
