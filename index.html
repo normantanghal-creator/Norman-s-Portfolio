@@ -11,6 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600&family=Manrope:wght@400;500&display=swap"
       rel="stylesheet"
     />
+    <script src="fit.js"></script>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -139,7 +140,10 @@
       <section class="about-track" id="about">
         <div class="about-pin">
           <div class="about">
-            <h2>About Me</h2>
+            <div class="about-side">
+              <h2>About Me</h2>
+              <div class="about-photos" id="about-photos" hidden></div>
+            </div>
             <p class="about-copy is-loading">
               Norman photographs weather, rooms, and the quiet stretch after the shops close. These are demo sentences about light, waiting, and people who stay still for a moment. Swap this block for the real introduction when it is ready. The note to keep is simple: leave the pictures honest, and leave room for the person in front of the lens.
             </p>
@@ -227,6 +231,17 @@
       </section>
     </main>
     </div>
+    </div>
+    <div class="viewer about-viewer" id="about-viewer" hidden>
+      <div class="viewer-shade"></div>
+      <button class="viewer-close" type="button" aria-label="Close">×</button>
+      <figure>
+        <div class="viewer-photo" id="about-viewer-photo"></div>
+        <figcaption>
+          <strong id="about-viewer-title"></strong>
+          <span id="about-viewer-caption"></span>
+        </figcaption>
+      </figure>
     </div>
     <script src="library.js"></script>
     <script src="main.js"></script>

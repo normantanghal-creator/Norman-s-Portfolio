@@ -73,6 +73,9 @@ function cleanPhoto(photo, index) {
     starredAt: photo.starred === true && Number.isFinite(Number(photo.starredAt)) ? Number(photo.starredAt) : 0,
     scroll: photo.scroll === true,
     scrollAt: photo.scroll === true && Number.isFinite(Number(photo.scrollAt)) ? Number(photo.scrollAt) : 0,
+    about: photo.about === true,
+    aboutAt: photo.about === true && Number.isFinite(Number(photo.aboutAt)) ? Number(photo.aboutAt) : 0,
+    hidden: photo.hidden === true,
   };
 }
 
@@ -169,6 +172,7 @@ function cleanLibrary(data) {
     heroText: "heroText" in data ? safeText(data.heroText, 280) : seedLibrary.heroText,
     heroImage: safeImage(data.heroImage),
     heroStyle: data.heroStyle === "solid" ? "solid" : "overlay",
+    profileImage: data.profileImage === "none" ? "none" : safeImage(data.profileImage),
     services: cleanServices(data.services),
   };
 }

@@ -40,6 +40,9 @@ export function cleanLibrary(input) {
       starredAt: stamp(photo.starred === true, photo.starredAt),
       scroll: photo.scroll === true,
       scrollAt: stamp(photo.scroll === true, photo.scrollAt),
+      about: photo.about === true,
+      aboutAt: stamp(photo.about === true, photo.aboutAt),
+      hidden: photo.hidden === true,
     });
   });
   const services = (Array.isArray(input.services) ? input.services : [])
@@ -54,6 +57,7 @@ export function cleanLibrary(input) {
     heroText: text(input.heroText, 280),
     heroImage: keyFromPublicUrl(input.heroImage) ? String(input.heroImage) : "",
     heroStyle: input.heroStyle === "solid" ? "solid" : "overlay",
+    profileImage: input.profileImage === "none" ? "none" : (keyFromPublicUrl(input.profileImage) ? String(input.profileImage) : ""),
   };
   if (Array.isArray(input.services)) library.services = services;
   return library;

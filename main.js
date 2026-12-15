@@ -151,6 +151,44 @@ function paintTakeoverPhotos(library) {
   forgetScrollMeasures();
 }
 
+function profileSrc(library) {
+  if (library && library.profileImage === "none") return "";
+  const saved = library && safeImage(library.profileImage);
+  if (saved) return saved.startsWith("data:") ? saved : gridImage(saved);
+  return "/profile.png";
+}
+
+function paintAboutPhotos(library) {
+  const box = document.querySelector("#about-photos");
+  const about = document.querySelector(".about");
+  if (!box || !about) return;
+  const src = profileSrc(library);
+  box.replaceChildren();
+  if (!src) {
+    aboutShots = [];
+    box.hidden = true;
+    about.classList.remove("has-shots");
+    forgetScrollMeasures();
+    return;
+  }
+  const photo = { image: src, title: "Norman", caption: "", profile: true };
+  aboutShots = [photo];
+  box.hidden = false;
+  about.classList.add("has-shots");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "about-shot";
+  button.setAttribute("aria-label", "Norman");
+  const img = document.createElement("img");
+  img.alt = "";
+  img.decoding = "async";
+  img.src = src;
+  button.appendChild(img);
+  button.addEventListener("click", () => openAboutViewer(0, button));
+  box.appendChild(button);
+  forgetScrollMeasures();
+}
+
 function markPhoto(img) {
   const ready = () => img.classList.add("is-ready");
   if (img.complete) ready();
@@ -166,6 +204,7 @@ async function revealHome(library) {
   paintHero(library);
   paintServices(library.services);
   paintAboutText(library.about);
+  paintAboutPhotos(library);
   await Promise.all([...document.querySelectorAll("#featured img, .take-photo img")].map((img) => {
     if (img.complete) return Promise.resolve();
     return new Promise((resolve) => {
@@ -328,16 +367,23 @@ function onPhone() {
   return phoneScroll.matches;
 }
 
-function onMac() {
-  return /Macintosh|Mac OS X/.test(navigator.userAgent);
-}
-
-function onBrave() {
-  return typeof navigator.brave !== "undefined";
-}
-
 function usesNativeScroll() {
-  return onPhone() || onMac() || onBrave();
+  return true;
+}
+
+function viewScale() {
+  const zoom = Number(document.documentElement.style.zoom);
+  return zoom > 0 ? zoom : 1;
+}
+
+function layoutBox(rect) {
+  const scale = viewScale();
+  return {
+    left: rect.left / scale,
+    top: rect.top / scale,
+    width: rect.width / scale,
+    height: rect.height / scale,
+  };
 }
 
 function pinStick() {
@@ -467,7 +513,7 @@ function paintTakeover(scrollY) {
   const snap = takeSnapshot();
   if (!snap) return;
   const local = scrollY - (snap.top - snap.stick);
-  if (local < -window.innerHeight || local > snap.travel) return;
+  if (local < -window.innerHeight / viewScale() || local > snap.travel) return;
   const phone = onPhone();
   let takeIndex = takeover.querySelector(".take-index");
   if (!takeIndex) {
@@ -495,6 +541,11 @@ function paintTakeover(scrollY) {
       if (card._shift !== transform) {
         card._shift = transform;
         card.style.transform = transform;
+      }
+      const parked = offset > cover - 1;
+      if (card._parked !== parked) {
+        card._parked = parked;
+        card.style.visibility = parked ? "hidden" : "";
       }
       const next = index < last ? progressFor(index + 1) : 0;
       const nextMotion = index < last ? holdMotion(next, 0) : 0;
@@ -527,7 +578,7 @@ function paintTakeover(scrollY) {
   if (local > travel) return;
 
   const steps = Math.max(1, takeCards.length - 1);
-  const dwell = phone ? travel / (steps + 1) : Math.min(window.innerHeight * 0.6, travel * 0.45);
+  const dwell = phone ? travel / (steps + 1) : Math.min((window.innerHeight / viewScale()) * 0.6, travel * 0.45);
   const motionTravel = Math.max(1, travel - dwell);
   const segment = motionTravel / steps;
   cover = snap.cover;
@@ -537,6 +588,7 @@ function paintTakeover(scrollY) {
 }
 
 let aboutMark = -1;
+let aboutShots = [];
 
 function paintAbout(scrollY) {
   if (!aboutSnap) {
@@ -555,7 +607,7 @@ function paintAbout(scrollY) {
   let span;
   if (onPhone()) {
     if (aboutPin.style.transform) aboutPin.style.transform = "";
-    const enter = top - window.innerHeight * 0.92;
+    const enter = top - (window.innerHeight / viewScale()) * 0.92;
     const arrive = top - stick - 12;
     span = Math.min(1, Math.max(0, (scrollY - enter) / Math.max(1, arrive - enter)));
   } else {
@@ -578,8 +630,114 @@ function paintAbout(scrollY) {
   });
 }
 
+const aboutViewer = document.querySelector("#about-viewer");
+let aboutOpen = 0;
+let aboutFrom = null;
+let aboutEnd = null;
+
+function paintAboutFrame() {
+  const photo = aboutShots[aboutOpen];
+  const frame = document.querySelector("#about-viewer-photo");
+  if (!aboutViewer || !photo || !frame) return;
+  frame.replaceChildren();
+  const img = document.createElement("img");
+  img.alt = "";
+  img.src = photo.profile ? photo.image : gridImage(photo.image, 2200);
+  frame.appendChild(img);
+  document.querySelector("#about-viewer-title").textContent = photo.title || "";
+  document.querySelector("#about-viewer-caption").textContent = photo.caption || "";
+  return img;
+}
+
+function aboutFrame(img) {
+  const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0.8;
+  const viewW = window.innerWidth / viewScale();
+  const viewH = window.innerHeight / viewScale();
+  const maxW = Math.min(viewW - 120, 1040);
+  const maxH = viewH - 160;
+  let width = maxW;
+  let height = width / ratio;
+  if (height > maxH) {
+    height = maxH;
+    width = height * ratio;
+  }
+  return {
+    left: (viewW - width) / 2,
+    top: (viewH - height) / 2 - 24,
+    width,
+    height,
+  };
+}
+
+function placeAbout(img, rect) {
+  img.style.position = "fixed";
+  img.style.zIndex = "5";
+  img.style.margin = "0";
+  img.style.maxWidth = "none";
+  img.style.maxHeight = "none";
+  img.style.objectFit = "cover";
+  img.style.left = `${rect.left}px`;
+  img.style.top = `${rect.top}px`;
+  img.style.width = `${rect.width}px`;
+  img.style.height = `${rect.height}px`;
+}
+
+function flyAbout(img, from, to) {
+  return img.animate(
+    [
+      { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, borderRadius: "18px" },
+      { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px`, borderRadius: "16px" },
+    ],
+    { duration: 380, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+  );
+}
+
+function openAboutViewer(index, thumb) {
+  if (!aboutViewer) return;
+  aboutOpen = index;
+  aboutFrom = layoutBox(thumb.getBoundingClientRect());
+  const img = paintAboutFrame();
+  aboutViewer.hidden = false;
+  placeAbout(img, aboutFrom);
+  const shade = aboutViewer.querySelector(".viewer-shade");
+  shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: "ease-out", fill: "both" });
+  const go = () => {
+    aboutEnd = aboutFrame(img);
+    flyAbout(img, aboutFrom, aboutEnd);
+  };
+  if (img.complete && img.naturalWidth) go();
+  else img.addEventListener("load", go, { once: true });
+}
+
+function closeAboutViewer() {
+  if (!aboutViewer || aboutViewer.hidden) return;
+  const img = aboutViewer.querySelector("img");
+  const shade = aboutViewer.querySelector(".viewer-shade");
+  const fade = shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: "ease-in", fill: "both" });
+  const done = () => {
+    aboutViewer.hidden = true;
+  };
+  if (img && aboutFrom && aboutEnd) flyAbout(img, aboutEnd, aboutFrom).onfinish = done;
+  else fade.onfinish = done;
+}
+
+if (aboutViewer) {
+  aboutViewer.querySelector(".viewer-close").addEventListener("click", (event) => {
+    event.stopPropagation();
+    closeAboutViewer();
+  });
+  aboutViewer.addEventListener("click", (event) => {
+    if (event.target.closest(".viewer-photo, figcaption, .viewer-close")) return;
+    closeAboutViewer();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (aboutViewer.hidden) return;
+    if (event.key === "Escape") closeAboutViewer();
+  });
+}
+
 if (root) {
-  const syncNativeClass = () => document.documentElement.classList.toggle("is-native-scroll", (onMac() || onBrave()) && !onPhone());
+  const syncNativeClass = () => document.documentElement.classList.toggle("is-native-scroll", !onPhone());
   syncNativeClass();
   let target = 0;
   let current = 0;
@@ -631,13 +789,13 @@ if (root) {
     const top = native ? Math.max(0, layoutTop(element) - gap) : clamp(layoutTop(element) - gap);
     if (element.id === "book") {
       heading = null;
-      glide = { element, offset: gap, from: native ? window.scrollY : current, to: top, start: performance.now(), duration: 2000 };
+      glide = { element, offset: gap, from: native ? window.scrollY / viewScale() : current, to: top, start: performance.now(), duration: 2000 };
       return;
     }
     cancelGlide();
     if (native) {
-      if (!onPhone()) heading = { element, offset: gap };
-      window.scrollTo(0, top);
+      heading = null;
+      window.scrollTo(0, top * viewScale());
       return;
     }
     heading = { element, offset };
@@ -646,19 +804,11 @@ if (root) {
 
   window.addEventListener(
     "wheel",
-    (event) => {
-      if (usesNativeScroll()) {
-        heading = null;
-        cancelGlide();
-        return;
-      }
-      event.preventDefault();
+    () => {
       heading = null;
       cancelGlide();
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
-      target = clamp(target + event.deltaY * unit);
     },
-    { passive: false },
+    { passive: true },
   );
 
   let lastTouch = null;
@@ -675,17 +825,11 @@ if (root) {
   );
   window.addEventListener(
     "touchmove",
-    (event) => {
-      if (usesNativeScroll()) return;
-      if (lastTouch === null) return;
-      const y = event.touches[0].clientY;
+    () => {
       heading = null;
       cancelGlide();
-      target = clamp(target + (lastTouch - y));
-      lastTouch = y;
-      event.preventDefault();
     },
-    { passive: false },
+    { passive: true },
   );
   window.addEventListener("touchend", () => {
     lastTouch = null;
@@ -754,14 +898,14 @@ if (root) {
       if (glide) {
         if (!onPhone()) glide.to = Math.max(0, layoutTop(glide.element) - glide.offset);
         const t = Math.min(1, (performance.now() - glide.start) / glide.duration);
-        window.scrollTo(0, glideY(glide.from, glide.to, t));
+        window.scrollTo(0, glideY(glide.from, glide.to, t) * viewScale());
         if (t === 1) glide = null;
       } else if (heading && !onPhone()) {
         const top = Math.max(0, layoutTop(heading.element) - heading.offset);
-        if (Math.abs(window.scrollY - top) > 1) window.scrollTo(0, top);
+        if (Math.abs(window.scrollY / viewScale() - top) > 1) window.scrollTo(0, top * viewScale());
       }
       if (root.style.transform) root.style.transform = "none";
-      const y = window.scrollY;
+      const y = window.scrollY / viewScale();
       if (y !== paintedY || glide || heading) {
         paintedY = y;
         paintAbout(y);

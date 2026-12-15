@@ -14,8 +14,9 @@ if (covers && catBox && density) {
   let openIndex = -1;
 
   function photos() {
-    if (category === "All") return library.photos;
-    return library.photos.filter((photo) => photo.category === category);
+    const listed = library.photos.filter((photo) => !photo.hidden);
+    if (category === "All") return listed;
+    return listed.filter((photo) => photo.category === category);
   }
 
   function renderCats() {
@@ -48,7 +49,7 @@ if (covers && catBox && density) {
       covers.classList.remove("is-loading");
       if (count) count.classList.remove("is-loading");
       covers.style.setProperty("--cols", String(cols));
-      list.forEach((photo) => {
+      list.forEach((photo, index) => {
         const article = document.createElement("article");
         article.className = "cover";
         article.dataset.id = photo.id;
@@ -104,9 +105,14 @@ if (covers && catBox && density) {
       const img = document.createElement("img");
       img.alt = "";
       img.addEventListener("load", () => {
-        const maxW = window.innerWidth - (window.innerWidth < 700 ? 96 : 140);
-        const maxH = window.innerHeight - (window.innerWidth < 700 ? 170 : 190);
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const fit = Number(document.documentElement.style.zoom) || 1;
+        const viewW = window.innerWidth / fit;
+        const viewH = window.innerHeight / fit;
+        const maxW = viewW - (window.innerWidth < 700 ? 96 : 140);
+        const maxH = viewH - (window.innerWidth < 700 ? 170 : 190);
         const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+        if (!Number.isFinite(scale) || scale <= 0) return;
         img.style.width = `${Math.round(img.naturalWidth * scale)}px`;
         img.style.height = `${Math.round(img.naturalHeight * scale)}px`;
       });
@@ -122,17 +128,23 @@ if (covers && catBox && density) {
     if (!list.length || !viewer) return;
     openIndex = (index + list.length) % list.length;
     viewer.hidden = false;
+    if (onPhone()) document.body.style.overflow = "hidden";
     paintViewer();
   }
 
   function closeViewer() {
     openIndex = -1;
+    document.body.style.overflow = "";
     if (viewer) viewer.hidden = true;
   }
 
   if (viewer) {
+    viewer.querySelector(".viewer-close").addEventListener("click", (event) => {
+      event.stopPropagation();
+      closeViewer();
+    });
     viewer.addEventListener("click", (event) => {
-      if (event.target.closest(".viewer-photo, figcaption, .viewer-arrow")) return;
+      if (event.target.closest(".viewer-photo, figcaption, .viewer-arrow, .viewer-close")) return;
       closeViewer();
     });
     viewer.querySelectorAll(".viewer-arrow").forEach((button) => {
@@ -148,8 +160,7 @@ if (covers && catBox && density) {
 
   fetchLibrary().then((remote) => {
     if (remote) library = remote;
-    const first = library.photos.slice(0, 6).map((photo) => gridImage(photo.image)).filter(Boolean);
-    warmPhotos(first);
+    warmPhotos(library.photos.filter((photo) => !photo.hidden).slice(0, 6).map((photo) => gridImage(photo.image)).filter(Boolean));
     renderCats();
     renderCovers();
   });

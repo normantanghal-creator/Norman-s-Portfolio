@@ -198,6 +198,7 @@ async function connectCloud() {
   data.heroText = remote.heroText;
   data.heroImage = remote.heroImage;
   data.heroStyle = remote.heroStyle;
+  data.profileImage = remote.profileImage || "";
   data.services = remote.services;
   if (view === "site") renderSite();
   clearEdit();
@@ -534,6 +535,7 @@ function renderList() {
   matches.forEach((photo) => {
     const row = document.createElement("div");
     row.className = photo.id === selected && !picking ? "photo-row is-on" : "photo-row";
+    if (photo.hidden) row.classList.add("is-hidden");
     if (picking && picked.has(photo.id)) row.classList.add("is-picked");
     row.dataset.id = photo.id;
     if (canDrag) row.addEventListener("pointerdown", (event) => liftPhoto(event, row));
@@ -580,7 +582,7 @@ function renderList() {
     if (view === "library") {
       const marks = document.createElement("div");
       marks.className = "photo-marks";
-      marks.append(starButton(photo), scrollButton(photo), deleteButton(photo));
+      marks.append(starButton(photo), scrollButton(photo), hideButton(photo), deleteButton(photo));
       row.appendChild(marks);
     }
     library.appendChild(row);
@@ -591,7 +593,7 @@ function renderList() {
 }
 
 function liftPhoto(event, row) {
-  if (event.button !== 0 || event.target.closest(".star, .scroll-mark, .photo-delete")) return;
+  if (event.button !== 0 || event.target.closest(".star, .scroll-mark, .hide-mark, .photo-delete")) return;
   event.preventDefault();
   const rect = row.getBoundingClientRect();
   const offsetX = event.clientX - rect.left;
@@ -642,12 +644,49 @@ function liftPhoto(event, row) {
   row.addEventListener("pointercancel", drop);
 }
 
+function hideButton(photo) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = photo.hidden ? "hide-mark is-on" : "hide-mark";
+  button.setAttribute("aria-pressed", photo.hidden ? "true" : "false");
+  button.setAttribute("aria-label", photo.hidden ? "Show in Work" : "Hide from Work");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("width", "22");
+  svg.setAttribute("height", "22");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const eye = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  eye.setAttribute("d", "M4.2 12s3.5-7.8 7.8-7.8 7.8 7.8 7.8 7.8-3.5 7.8-7.8 7.8S4.2 12 4.2 12Z");
+  const pupil = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  pupil.setAttribute("d", "M12 14.4a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z");
+  const slash = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  slash.setAttribute("class", "hide-slash");
+  slash.setAttribute("d", "M5.2 4.6 18.8 19.4");
+  svg.append(eye, pupil, slash);
+  button.appendChild(svg);
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleHide(photo);
+  });
+  return button;
+}
+
+function toggleHide(photo) {
+  const was = photo.hidden === true;
+  photo.hidden = !was;
+  if (!persist()) {
+    photo.hidden = was;
+    return;
+  }
+  renderList();
+}
+
 function deleteButton(photo) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "photo-delete";
   button.setAttribute("aria-label", `Delete ${photo.title || "photograph"}`);
-  button.innerHTML = `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.2 4.2h9.6M6.2 4.1V3h3.6v1.1M4.4 4.2l.6 8.2h5.9l.6-8.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  button.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.2 7.2h15.6M9.2 7V4.2h5.6V7M6.2 7.2l.9 12.4h9.8l.9-12.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     askDelete([photo.id]);
@@ -668,7 +707,7 @@ function starButton(photo) {
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", "M12 3.2 14.55 8.86 20.7 9.5 16.1 13.72 17.4 19.78 12 16.7 6.6 19.78 7.9 13.72 3.3 9.5 9.45 8.86Z");
+  path.setAttribute("d", "M12 4.2 14.4 9.3 20 9.9 15.6 13.8 16.8 19.6 12 16.8 7.2 19.6 8.4 13.8 4 9.9 9.6 9.3Z");
   svg.appendChild(path);
   star.appendChild(svg);
   star.addEventListener("click", () => toggleStar(photo));
@@ -688,7 +727,7 @@ function scrollButton(photo) {
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", "M5 6.5h14v11H5z M8 4.5h11v2");
+  path.setAttribute("d", "M8.2 4.2h8.4v2.2H9.2M4 6.4h16V19.6H4Z");
   svg.appendChild(path);
   button.appendChild(svg);
   button.addEventListener("click", () => toggleScroll(photo));
@@ -1587,16 +1626,33 @@ let siteDraft = [];
 let bannerPreview = "";
 let bannerRemoved = false;
 let bannerStyle = "overlay";
+let profilePreview = "";
+let profileRemoved = false;
 
-function paintBanner(src) {
-  const box = document.querySelector("#banner-photo");
+function paintFrame(box, src, clear) {
   box.replaceChildren();
-  document.querySelector("#banner-clear").hidden = !src;
+  clear.hidden = !src;
   if (!src) return;
   const img = document.createElement("img");
   img.src = src;
   img.alt = "";
   box.appendChild(img);
+}
+
+function paintBanner(src) {
+  paintFrame(document.querySelector("#banner-photo"), src, document.querySelector("#banner-clear"));
+}
+
+function profilePreviewSrc() {
+  if (profileRemoved) return "";
+  if (profilePreview) return profilePreview;
+  if (data.profileImage === "none") return "";
+  if (safeImage(data.profileImage)) return data.profileImage;
+  return "/profile.png";
+}
+
+function paintProfile() {
+  paintFrame(document.querySelector("#profile-photo"), profilePreviewSrc(), document.querySelector("#profile-clear"));
 }
 
 function paintBannerStyle() {
@@ -1616,6 +1672,11 @@ function renderSite() {
   bannerStyle = data.heroStyle === "solid" ? "solid" : "overlay";
   paintBannerStyle();
   paintBanner(data.heroImage);
+  siteForm.profile.value = "";
+  if (profilePreview) URL.revokeObjectURL(profilePreview);
+  profilePreview = "";
+  profileRemoved = false;
+  paintProfile();
   siteDraft = data.services.map((service) => ({ ...service }));
   paintSiteServices();
 }
@@ -1704,6 +1765,28 @@ document.querySelector("#banner-clear").addEventListener("click", () => {
   paintBanner("");
 });
 
+siteForm.profile.addEventListener("change", () => {
+  const file = siteForm.profile.files[0];
+  if (!file) return;
+  if (!photoFileOk(file)) {
+    siteForm.profile.value = "";
+    soundBad();
+    return;
+  }
+  if (profilePreview) URL.revokeObjectURL(profilePreview);
+  profilePreview = URL.createObjectURL(file);
+  profileRemoved = false;
+  paintProfile();
+});
+
+document.querySelector("#profile-clear").addEventListener("click", () => {
+  siteForm.profile.value = "";
+  if (profilePreview) URL.revokeObjectURL(profilePreview);
+  profilePreview = "";
+  profileRemoved = true;
+  paintProfile();
+});
+
 siteForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const heroTitle = safeText(siteForm.heroTitle.value, 140);
@@ -1729,6 +1812,16 @@ siteForm.addEventListener("submit", async (event) => {
       return;
     }
   }
+  let profileImage = profileRemoved ? "none" : (data.profileImage || "");
+  const profileFile = siteForm.profile.files[0];
+  if (profileFile) {
+    try {
+      profileImage = await readPhoto(profileFile);
+    } catch {
+      soundBad();
+      return;
+    }
+  }
   const previous = {
     about: data.about,
     services: data.services,
@@ -1736,6 +1829,7 @@ siteForm.addEventListener("submit", async (event) => {
     heroText: data.heroText,
     heroImage: data.heroImage,
     heroStyle: data.heroStyle,
+    profileImage: data.profileImage,
   };
   data.about = about;
   data.services = services;
@@ -1743,6 +1837,7 @@ siteForm.addEventListener("submit", async (event) => {
   data.heroText = heroText;
   data.heroImage = heroImage;
   data.heroStyle = bannerStyle;
+  data.profileImage = profileImage;
   if (!persist()) {
     Object.assign(data, previous);
     return;
@@ -1843,7 +1938,7 @@ library.addEventListener("dragstart", (event) => {
 
 listPanel.addEventListener("pointerdown", (event) => {
   if (!picking || event.button !== 0 || !library.classList.contains("is-grid")) return;
-  if (event.target.closest(".desk-head, .star, .scroll-mark, .photo-delete, a, input, textarea, select")) return;
+  if (event.target.closest(".desk-head, .star, .scroll-mark, .hide-mark, .photo-delete, a, input, textarea, select")) return;
   const originX = event.clientX;
   const originY = event.clientY;
   let moved = false;
