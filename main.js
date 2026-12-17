@@ -152,10 +152,10 @@ function paintTakeoverPhotos(library) {
 }
 
 function profileSrc(library) {
-  if (library && library.profileImage === "none") return "";
-  const saved = library && safeImage(library.profileImage);
-  if (saved) return saved.startsWith("data:") ? saved : gridImage(saved);
-  return "/profile.png";
+  if (!library || library.profileImage === "none") return "";
+  const saved = safeImage(library.profileImage);
+  if (!saved) return "";
+  return saved.startsWith("data:") ? saved : gridImage(saved);
 }
 
 function paintAboutPhotos(library) {

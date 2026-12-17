@@ -1646,9 +1646,8 @@ function paintBanner(src) {
 function profilePreviewSrc() {
   if (profileRemoved) return "";
   if (profilePreview) return profilePreview;
-  if (data.profileImage === "none") return "";
-  if (safeImage(data.profileImage)) return data.profileImage;
-  return "/profile.png";
+  if (!data.profileImage || data.profileImage === "none") return "";
+  return safeImage(data.profileImage);
 }
 
 function paintProfile() {
