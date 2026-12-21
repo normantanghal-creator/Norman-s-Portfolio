@@ -983,7 +983,9 @@ html[data-theme="oled"] .take-index i {
 }
 
 .book {
-  padding: 120px 0 0;
+  padding: 120px 0 48px;
+  min-height: calc(100vh / var(--fit));
+  min-height: calc(100svh / var(--fit));
   display: flex;
   flex-direction: column;
   align-items: center;
