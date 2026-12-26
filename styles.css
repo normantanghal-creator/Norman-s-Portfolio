@@ -105,6 +105,18 @@ img {
   max-width: 100%;
 }
 
+img,
+.hero-photo,
+.hero.is-overlay::before,
+.demo,
+.take-photo,
+.about-shot,
+.viewer-photo {
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .nav {
   position: fixed;
   top: 0;
