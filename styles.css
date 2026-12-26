@@ -368,6 +368,34 @@ details.menu > div::before {
   background: var(--bg-3);
 }
 
+.soon {
+  color: var(--muted);
+  cursor: default;
+}
+
+.menu .soon {
+  position: relative;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.actions .soon {
+  font-family: var(--heading);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 20px;
+  letter-spacing: -0.4px;
+}
+
+.book .soon {
+  margin: 32px 0 0;
+  font-family: var(--heading);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
 .contact-btn {
   display: inline-flex;
   align-items: center;

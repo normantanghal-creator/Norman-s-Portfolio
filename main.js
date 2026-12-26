@@ -1,8 +1,3 @@
-const contact = {
-  calendar: "https://cal.com/",
-  email: "norman@demo.com",
-};
-
 function surfaceIsDark(element) {
   let node = element.parentElement;
   while (node) {
@@ -944,19 +939,6 @@ if (root) {
   requestAnimationFrame(frame);
 }
 
-const bookCall = document.querySelector("#book-call");
-const bookForm = document.querySelector("#book-form");
-
-if (bookCall) {
-  if (contact.calendar) {
-    bookCall.href = contact.calendar;
-    bookCall.target = "_blank";
-    bookCall.rel = "noopener noreferrer";
-  } else {
-    bookCall.href = `mailto:${contact.email}?subject=${encodeURIComponent("Book a call")}`;
-  }
-}
-
 document.querySelectorAll(".menu").forEach((menu) => {
   const summary = menu.querySelector("summary");
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -1047,15 +1029,3 @@ document.querySelectorAll(".brand").forEach((brand) => {
     event.preventDefault();
   });
 });
-
-if (bookForm) {
-  bookForm.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const data = new FormData(bookForm);
-    const name = String(data.get("name") || "").trim();
-    const message = String(data.get("message") || "").trim();
-    const subject = encodeURIComponent(`Message from ${name}`);
-    const body = encodeURIComponent(`${message}\n\n— ${name}`);
-    window.location.href = `mailto:${contact.email}?subject=${subject}&body=${body}`;
-  });
-}
