@@ -726,6 +726,7 @@ html[data-theme="oled"] .btn-dark {
 }
 
 .about-track {
+  --about-base: 40px;
   position: relative;
   height: calc(240vh / var(--fit));
   height: calc(240svh / var(--fit));
@@ -738,39 +739,76 @@ html[data-theme="oled"] .btn-dark {
   right: 0;
   height: calc(100vh / var(--fit) - 80px);
   height: calc(100svh / var(--fit) - 80px);
+  padding: 24px 0;
   display: flex;
   align-items: center;
 }
 
+.about-track.is-free {
+  height: auto;
+}
+
+.about-track.is-free .about-pin {
+  position: static;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
+
 .about {
-  display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(0, 2fr);
-  column-gap: 32px;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
   width: 100%;
+  text-align: center;
 }
 
 .about h2 {
   margin: 0;
 }
 
+/* --about-base is the normal size. fitAbout() in main.js sets --about-size only when the text has to shrink. */
 .about-copy {
+  --size: var(--about-size, var(--about-base));
   margin: 0;
-  max-width: none;
+  width: 100%;
+  max-width: 1040px;
   font-family: var(--heading);
   font-weight: 600;
-  font-size: 40px;
-  line-height: 44px;
-  letter-spacing: -1.4px;
+  font-size: var(--size);
+  line-height: calc(var(--size) * 1.12);
+  letter-spacing: calc((var(--size) - 14px) * -0.054);
+  text-align: justify;
+  text-align-last: center;
   color: var(--about-dim);
 }
 
-.about-copy span {
+.about-copy .about-line {
+  display: block;
+  white-space: nowrap;
+  text-align: justify;
+  text-align-last: justify;
+  color: inherit;
+  transition: none;
+}
+
+.about-copy .about-line.is-last {
+  text-align: center;
+  text-align-last: center;
+}
+
+.about-copy .about-line.is-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.about-copy .about-word {
   color: var(--about-dim);
   transition: color 160ms linear;
 }
 
-.about-copy span.is-on {
+.about-copy .about-word.is-on {
   color: var(--about-on);
 }
 
@@ -804,9 +842,11 @@ html[data-theme="oled"] .btn-dark {
 }
 
 .about.has-shots {
+  display: grid;
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
   column-gap: 48px;
   align-items: center;
+  text-align: left;
 }
 
 .about-viewer {
@@ -1540,11 +1580,17 @@ html[data-theme="dark"] .viewer {
     margin-top: 24px;
   }
 
-  .about {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    row-gap: 16px;
+  .about,
+  .about.has-shots {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
     text-align: center;
+  }
+
+  .about-side {
+    display: contents;
   }
 
   #selected > h2,
@@ -1559,23 +1605,47 @@ html[data-theme="dark"] .viewer {
   }
 
   .about-track {
+    --about-base: 20px;
     height: auto;
+  }
+
+  /* How far the page scrolls while the text stays put and lights up. */
+  .about-track::after {
+    content: "";
+    display: block;
+    height: 120svh;
   }
 
   .about-pin {
-    position: static;
+    position: sticky;
+    top: calc(var(--nav-space, 0px) - var(--about-lift, 0px));
     height: auto;
+    min-height: calc(100vh - var(--nav-space, 0px));
+    min-height: calc(100svh - var(--nav-space, 0px));
+    padding: calc(24px + env(safe-area-inset-top, 0px)) 0 calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .about-track.is-free::after {
+    display: none;
+  }
+
+  .about-track.is-tight .about {
+    gap: 12px;
   }
 
   .about-copy {
-    font-size: 32px;
-    line-height: 36px;
-    letter-spacing: -1.2px;
+    max-width: 620px;
+    line-height: calc(var(--size) * 1.42);
+  }
+
+  .about-track.is-tight .about-copy {
+    line-height: calc(var(--size) * 1.24);
   }
 
   .about-photos {
+    order: -1;
     width: min(100%, 240px);
-    margin: 8px auto 0;
+    margin: 0 0 8px;
   }
 
   .takeover {
@@ -1732,10 +1802,18 @@ html[data-theme="dark"] .viewer {
     letter-spacing: -1.6px;
   }
 
+  .about-track {
+    --about-base: clamp(13px, 4vw, 16px);
+  }
+
+  .about h2 {
+    font-size: 24px;
+    line-height: 28px;
+    letter-spacing: -0.7px;
+  }
+
   .about-copy {
-    font-size: 26px;
-    line-height: 32px;
-    letter-spacing: -0.8px;
+    max-width: 520px;
   }
 
   .book h2 {
@@ -5040,6 +5118,12 @@ body:has(.gear-soon) #smooth {
     position: relative;
   }
 
+  .about-pin {
+    top: calc(0px - var(--about-lift, 0px));
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+
   .takeover-pin {
     top: 0;
     height: 100svh;
@@ -5174,6 +5258,25 @@ body:has(.gear-soon) #smooth {
 
 /* Phones on their side: the Selected text sits beside its photo, as it does on a computer. */
 @media (max-width: 980px) and (max-height: 500px) {
+  .about-track {
+    --about-base: 15px;
+  }
+
+  .about {
+    gap: 10px;
+  }
+
+  .about h2 {
+    font-size: 22px;
+    line-height: 26px;
+    letter-spacing: -0.5px;
+  }
+
+  .about-copy {
+    max-width: 720px;
+    line-height: calc(var(--size) * 1.32);
+  }
+
   .hero.is-overlay {
     min-height: fit-content;
     padding-top: 24px;
@@ -5254,9 +5357,7 @@ body:has(.gear-soon) #smooth {
 }
 
 @media (min-width: 981px) and (max-width: 1299px) and (pointer: coarse) {
-  .about-copy {
-    font-size: 32px;
-    line-height: 36px;
-    letter-spacing: -1.2px;
+  .about-track {
+    --about-base: 32px;
   }
 }

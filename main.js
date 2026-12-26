@@ -193,6 +193,9 @@ function markPhoto(img) {
   }
 }
 
+// Set when a phone arrives from another page on a link like /#about.
+let landAgain = null;
+
 function revealHome(library) {
   paintFeatured(library);
   paintTakeoverPhotos(library);
@@ -203,6 +206,8 @@ function revealHome(library) {
   document.querySelectorAll(".is-loading").forEach((element) => element.classList.remove("is-loading"));
   paintDemos();
   lockPhoneFrames();
+  fitAbout();
+  if (landAgain) landAgain();
 }
 
 syncThemeButton();
@@ -242,6 +247,7 @@ if (themeButton) {
 
 const aboutCopy = document.querySelector(".about-copy");
 const aboutWords = [];
+let aboutText = "";
 
 function lockBox(element) {
   if (!onPhone() || !element || element.dataset.locked === "1" || element.hidden) return;
@@ -294,10 +300,13 @@ function paintHero(library) {
 
 function paintAboutText(text) {
   if (!aboutCopy) return;
+  aboutText = text.trim();
   aboutWords.length = 0;
   aboutCopy.textContent = "";
-  for (const word of text.trim().split(/\s+/)) {
+  for (const word of aboutText.split(/\s+/)) {
+    if (!word) continue;
     const span = document.createElement("span");
+    span.className = "about-word";
     span.textContent = word;
     aboutCopy.appendChild(span);
     aboutCopy.appendChild(document.createTextNode(" "));
@@ -573,6 +582,187 @@ function paintTakeover(scrollY) {
 
 let aboutMark = -1;
 let aboutShots = [];
+let aboutFit = "";
+let aboutLift = 0;
+let aboutFree = false;
+const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+function aboutStick() {
+  return pinStick() - aboutLift;
+}
+
+// Balance line breaks so every justified line has straight edges without wide word gaps,
+// and the last line stays centered with no stray single-word orphan.
+function balanceAboutLines() {
+  if (!aboutCopy || aboutWords.length === 0) return;
+  const colW = aboutCopy.clientWidth;
+  if (colW < 40) return;
+
+  // Measure natural word widths and single-space width in the active font and size.
+  const style = getComputedStyle(aboutCopy);
+  const px = parseFloat(style.fontSize) || 16;
+  const baseLS = parseFloat(style.letterSpacing) || 0;
+  aboutCopy.textContent = "";
+  const frag = document.createDocumentFragment();
+  aboutWords.forEach((word, index) => {
+    frag.appendChild(word);
+    if (index < aboutWords.length - 1) frag.appendChild(document.createTextNode(" "));
+  });
+  aboutCopy.appendChild(frag);
+  aboutCopy.style.textAlign = "left";
+  const scale = viewScale();
+  const widths = aboutWords.map((word) => word.getBoundingClientRect().width / scale);
+  let nat = px * 0.21;
+  for (let i = 1; i < aboutWords.length; i++) {
+    const prev = aboutWords[i - 1].getBoundingClientRect();
+    const curr = aboutWords[i].getBoundingClientRect();
+    if (Math.abs(curr.top - prev.top) < px * 0.5) {
+      const gap = (curr.left - prev.right) / scale;
+      if (gap > 0.5) {
+        nat = gap;
+        break;
+      }
+    }
+  }
+  aboutCopy.style.textAlign = "";
+
+  const n = aboutWords.length;
+  const charsOf = aboutWords.map((word) => word.textContent.length);
+  const dp = Array(n + 1).fill(Infinity);
+  const next = Array(n + 1).fill(n);
+  dp[n] = 0;
+
+  for (let i = n - 1; i >= 0; i--) {
+    let sumW = 0;
+    let sumC = 0;
+    for (let j = i; j < n; j++) {
+      sumW += widths[j];
+      sumC += charsOf[j];
+      const gaps = j - i;
+      const natural = sumW + gaps * nat;
+      const chars = sumC + gaps;
+      const isLast = j === n - 1;
+      const minW = natural - gaps * nat * 0.1 - chars * px * 0.015;
+      if (j > i && minW > colW) break;
+      let cost;
+      if (isLast) {
+        if (j > i && natural > colW) break;
+        cost = j - i < 2 && natural < colW * 0.42 ? 12 : 0;
+      } else if (gaps === 0) {
+        cost = 1e6;
+      } else {
+        const slack = colW - natural;
+        const wsCap = slack >= 0 ? gaps * nat * 0.58 : -gaps * nat * 0.1;
+        const rem = slack >= 0 ? Math.max(0, slack - wsCap) : Math.min(0, slack - wsCap);
+        const lsEm = Math.abs(rem) / Math.max(1, (sumC - 1) * px);
+        const wsRatio = Math.abs(slack - rem) / (gaps * nat);
+        cost = wsRatio * wsRatio + (lsEm / 0.014) ** 3;
+      }
+      const total = cost + dp[j + 1];
+      if (total < dp[i]) {
+        dp[i] = total;
+        next[i] = j + 1;
+      }
+    }
+  }
+
+  aboutCopy.textContent = "";
+  const linesFrag = document.createDocumentFragment();
+  const lines = [];
+  for (let i = 0; i < n; i = next[i]) {
+    const j = next[i] - 1;
+    const isLast = j === n - 1;
+    const line = document.createElement("span");
+    line.className = isLast ? "about-line is-last" : "about-line";
+    let sumW = 0;
+    let sumC = 0;
+    for (let k = i; k <= j; k++) {
+      sumW += widths[k];
+      sumC += charsOf[k];
+      line.appendChild(aboutWords[k]);
+      if (k < j) line.appendChild(document.createTextNode(" "));
+    }
+    if (!isLast && j > i) {
+      const gaps = j - i;
+      const natural = sumW + gaps * nat;
+      const slack = colW - natural;
+      const letterSteps = Math.max(1, sumC - 1);
+      let extraLS = 0;
+      if (slack > gaps * nat * 0.56) {
+        extraLS = (slack - gaps * nat * 0.56) / letterSteps;
+      } else if (slack < -0.25) {
+        extraLS = (slack - 0.5) / letterSteps;
+      }
+      if (extraLS) line.style.letterSpacing = `${(baseLS + extraLS).toFixed(3)}px`;
+    } else if (j === i && widths[i] > colW) {
+      line.classList.add("is-wrap");
+    }
+    linesFrag.appendChild(line);
+    if (!isLast) linesFrag.appendChild(document.createTextNode(" "));
+    lines.push({ line, gaps: j - i, chars: sumC + (j - i), isLast, baseLS });
+  }
+  aboutCopy.appendChild(linesFrag);
+
+  // Guard against subpixel font rounding pushing a tight line past the right edge.
+  for (const item of lines) {
+    if (item.isLast || item.gaps === 0) continue;
+    const overflow = item.line.scrollWidth - colW;
+    if (overflow > 0.5) {
+      const currentLS = parseFloat(item.line.style.letterSpacing) || item.baseLS;
+      item.line.style.letterSpacing = `${(currentLS - (overflow + 0.5) / Math.max(1, item.chars)).toFixed(3)}px`;
+    }
+  }
+}
+
+function aboutFits(title, pinStyle, screen) {
+  const room = screen - parseFloat(pinStyle.paddingTop) - parseFloat(pinStyle.paddingBottom);
+  const top = Math.min(title.offsetTop, aboutCopy.offsetTop);
+  return aboutCopy.offsetTop + aboutCopy.offsetHeight - top <= room;
+}
+
+// Keep the heading and every line of About visible while the section is pinned on every screen.
+// Spacing tightens first, then text shrinks down to 12px displayed. Longer text scrolls normally.
+function fitAbout() {
+  const track = document.querySelector(".about-track");
+  const pin = document.querySelector(".about-pin");
+  const title = document.querySelector(".about h2");
+  if (!track || !pin || !title || !aboutCopy) return;
+  if (onPhone()) syncNavSpace();
+  const width = track.clientWidth;
+  track.classList.remove("is-free");
+  const pinStyle = getComputedStyle(pin);
+  const screen = onPhone() ? parseFloat(pinStyle.minHeight) : pin.offsetHeight;
+  const key = [width, screen, viewScale(), lessMotion.matches, aboutShots.length, aboutText].join("|");
+  if (key !== aboutFit) {
+    aboutFit = key;
+    track.style.removeProperty("--about-size");
+    track.classList.remove("is-tight");
+    balanceAboutLines();
+    const minCssPx = 12 / viewScale();
+    let size = parseFloat(getComputedStyle(aboutCopy).fontSize);
+    if (!aboutFits(title, pinStyle, screen)) {
+      track.classList.add("is-tight");
+      balanceAboutLines();
+    }
+    while (size >= minCssPx && !aboutFits(title, pinStyle, screen)) {
+      size -= 0.5;
+      track.style.setProperty("--about-size", `${size}px`);
+      balanceAboutLines();
+    }
+    aboutFree = lessMotion.matches || size < minCssPx;
+    if (size < minCssPx) {
+      track.style.removeProperty("--about-size");
+      track.classList.remove("is-tight");
+      balanceAboutLines();
+    }
+    // On phones a portrait makes the section taller than the screen. It scrolls past before the text pins.
+    aboutLift = aboutFree || !onPhone() ? 0 : Math.max(0, pin.offsetHeight - screen);
+    track.style.setProperty("--about-lift", `${aboutLift}px`);
+  }
+  track.classList.toggle("is-free", aboutFree);
+  forgetScrollMeasures();
+  paintAbout(window.scrollY / viewScale());
+}
 
 function paintAbout(scrollY) {
   if (!aboutSnap) {
@@ -581,19 +771,20 @@ function paintAbout(scrollY) {
     if (!aboutTrack || !aboutPin) return;
     aboutSnap = {
       aboutPin,
-      stick: pinStick(),
+      stick: aboutStick(),
       top: layoutTop(aboutTrack),
       travel: Math.max(1, aboutTrack.offsetHeight - aboutPin.offsetHeight),
+      copyTop: layoutTop(aboutCopy),
+      copyHeight: aboutCopy.offsetHeight,
     };
   }
   if (aboutWords.length === 0) return;
-  const { aboutPin, stick, top, travel } = aboutSnap;
-  let span;
-  if (onPhone()) {
-    if (aboutPin.style.transform) aboutPin.style.transform = "";
-    const enter = top - (window.innerHeight / viewScale()) * 0.92;
-    const arrive = top - stick - 12;
-    span = Math.min(1, Math.max(0, (scrollY - enter) / Math.max(1, arrive - enter)));
+  const { aboutPin, stick, top, travel, copyTop, copyHeight } = aboutSnap;
+  let effect;
+  if (aboutFree) {
+    // Each line lights up as it passes a point 70% down the screen.
+    const read = (scrollY + (window.innerHeight / viewScale()) * 0.7 - copyTop) / Math.max(1, copyHeight);
+    effect = lessMotion.matches ? 1 : Math.min(1, Math.max(0, read));
   } else {
     const local = scrollY - (top - stick);
     const pinned = Math.min(travel, Math.max(0, local));
@@ -602,10 +793,9 @@ function paintAbout(scrollY) {
       aboutPin._shift = shift;
       aboutPin.style.transform = shift;
     }
-    span = Math.min(1, Math.max(0, pinned / travel));
+    const span = Math.min(1, Math.max(0, pinned / travel));
+    effect = Math.min(1, Math.max(0, (span - 0.14) / 0.72));
   }
-
-  const effect = Math.min(1, Math.max(0, (span - 0.14) / 0.72));
   const stepped = Math.min(aboutWords.length, Math.ceil((effect * aboutWords.length) / 5) * 5);
   if (stepped === aboutMark) return;
   aboutMark = stepped;
@@ -723,6 +913,25 @@ if (aboutViewer) {
 if (root) {
   const syncNativeClass = () => document.documentElement.classList.toggle("is-native-scroll", !onPhone());
   syncNativeClass();
+  fitAbout();
+  if (document.fonts) {
+    document.fonts.addEventListener("loadingdone", () => {
+      // If someone is already reading About, keep its size steady unless the loaded font overflowed.
+      const pin = document.querySelector(".about-pin");
+      const title = document.querySelector(".about h2");
+      if (!pin || !title || aboutFree) return;
+      const box = pin.getBoundingClientRect();
+      const reading = box.top < window.innerHeight && box.bottom > 0;
+      const pinStyle = getComputedStyle(pin);
+      const screen = onPhone() ? parseFloat(pinStyle.minHeight) : pin.offsetHeight;
+      if (reading && aboutFits(title, pinStyle, screen)) {
+        balanceAboutLines();
+        return;
+      }
+      aboutFit = "";
+      fitAbout();
+    });
+  }
   let target = 0;
   let current = 0;
   let heading = null;
@@ -740,7 +949,7 @@ if (root) {
     const aboutTrack = document.querySelector(".about-track");
     const aboutPin = document.querySelector(".about-pin");
     if (!aboutTrack || !aboutPin) return null;
-    const stick = pinStick();
+    const stick = aboutStick();
     const top = layoutTop(aboutTrack);
     const travel = Math.max(0, aboutTrack.offsetHeight - aboutPin.offsetHeight);
     if (travel < 40) return null;
@@ -768,7 +977,12 @@ if (root) {
 
   function goTo(element, offset) {
     const native = usesNativeScroll();
-    const gap = onPhone() ? navHeight() + 12 : offset;
+    if (onPhone()) {
+      const navEl = document.querySelector(".nav");
+      if (navEl) navEl.classList.remove("is-open");
+    }
+    const pinned = element.id === "about" && !aboutFree;
+    const gap = pinned ? pinStick() : onPhone() ? navHeight() + 12 : offset;
     if (onPhone()) syncNavSpace();
     const top = native ? Math.max(0, layoutTop(element) - gap) : clamp(layoutTop(element) - gap);
     if (element.id === "book") {
@@ -870,6 +1084,7 @@ if (root) {
       paintedY = null;
     }
     forgetScrollMeasures();
+    fitAbout();
     target = clamp(target);
   });
 
@@ -878,6 +1093,13 @@ if (root) {
     if (element) {
       goTo(element, 24);
       if (element.id !== "book") current = target;
+      if (onPhone()) {
+        // The library changes the page height, so land again once it is in, unless the visitor has moved.
+        landAgain = () => goTo(element, 24);
+        ["touchstart", "wheel", "keydown"].forEach((type) => {
+          window.addEventListener(type, () => { landAgain = null; }, { once: true, passive: true });
+        });
+      }
     }
     history.replaceState(null, "", location.pathname + location.search);
   }
