@@ -138,7 +138,8 @@ function loadLibrary() {
 
 async function fetchLibrary() {
   try {
-    const res = await fetch("/api/library", { cache: "no-store" });
+    // The API answers with no-store. Leaving the option off here lets the page's preload be used.
+    const res = await fetch("/api/library");
     if (!res.ok) return null;
     const body = await res.json();
     return body.library ? cleanLibrary(body.library) : null;

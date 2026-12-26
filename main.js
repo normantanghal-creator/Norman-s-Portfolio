@@ -126,7 +126,7 @@ function paintTakeoverPhotos(library) {
   const section = document.querySelector(".takeover");
   if (section) section.style.setProperty("--take-steps", String(Math.max(1, photos.length - 1)));
   windowEl.replaceChildren();
-  photos.forEach((photo, index) => {
+  photos.forEach((photo) => {
     const article = document.createElement("article");
     article.className = "take-card";
     const copy = document.createElement("div");
@@ -140,7 +140,7 @@ function paintTakeoverPhotos(library) {
     frame.className = "take-photo";
     const img = document.createElement("img");
     img.alt = "";
-    img.loading = index === 0 ? "eager" : "lazy";
+    img.loading = "lazy";
     img.decoding = "async";
     img.src = gridImage(photo.image);
     markPhoto(img);
@@ -198,20 +198,13 @@ function markPhoto(img) {
   }
 }
 
-async function revealHome(library) {
+function revealHome(library) {
   paintFeatured(library);
   paintTakeoverPhotos(library);
   paintHero(library);
   paintServices(library.services);
   paintAboutText(library.about);
   paintAboutPhotos(library);
-  await Promise.all([...document.querySelectorAll("#featured img, .take-photo img")].map((img) => {
-    if (img.complete) return Promise.resolve();
-    return new Promise((resolve) => {
-      img.addEventListener("load", resolve, { once: true });
-      img.addEventListener("error", resolve, { once: true });
-    });
-  }));
   document.querySelectorAll(".is-loading").forEach((element) => element.classList.remove("is-loading"));
   paintDemos();
   lockPhoneFrames();
@@ -220,30 +213,18 @@ async function revealHome(library) {
 syncThemeButton();
 if (typeof loadLibrary === "function" && document.querySelector("#featured")) {
   const cached = loadLibrary();
-  let generation = 0;
   let shown = "";
-  let shownAbout = "";
-  const reveal = async (library) => {
-    const ticket = ++generation;
-    const sources = homePhotoSources(library);
-    const key = sources.join("\n");
-    await warmPhotos(sources);
-    if (ticket !== generation) return;
-    if (key && key === shown) {
-      paintHero(library);
-      paintServices(library.services);
-      if (library.about !== shownAbout) {
-        paintAboutText(library.about);
-        shownAbout = library.about;
-      }
-      return;
-    }
-    await revealHome(library);
-    if (ticket !== generation) return;
+  // Text shows as soon as the library is here. Photos fill their boxes as they arrive:
+  // the hero and featured ones first, then the Selected ones further down.
+  const reveal = (library) => {
+    const key = JSON.stringify(library);
+    if (key === shown) return;
     shown = key;
-    shownAbout = library.about;
+    revealHome(library);
+    const sources = homePhotoSources(library);
+    warmPhotos(sources.slice(0, 5)).then(() => warmPhotos(sources.slice(5)));
   };
-  if (homePhotoSources(cached).length) reveal(cached);
+  if (homePhotoSources(cached).length) queueMicrotask(() => reveal(cached));
   fetchLibrary().then((remote) => reveal(remote || cached));
 } else if (typeof fetchLibrary === "function" && typeof loadLibrary === "function") {
   const cached = loadLibrary();

@@ -1320,6 +1320,24 @@ html[data-theme="dark"] .viewer {
   visibility: hidden;
 }
 
+.card .frame .demo:has(img:not(.is-ready)),
+.take-photo:has(img:not(.is-ready)) {
+  background: var(--bg-3);
+}
+
+@media (max-width: 980px) {
+  #featured.is-loading .frame,
+  .takeover-window.is-loading .take-card:first-child .take-photo {
+    visibility: visible;
+  }
+
+  #featured.is-loading .frame .demo,
+  .takeover-window.is-loading .take-photo,
+  .takeover-window.is-loading .take-photo::before {
+    background: var(--bg-3);
+  }
+}
+
 .covers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
