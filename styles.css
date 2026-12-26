@@ -1446,6 +1446,12 @@ html[data-theme="dark"] .viewer {
     min-height: 0;
   }
 
+  .work-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
   .hero.is-solid .hero-photo {
     height: 42vh;
     margin: 12px 0 0;
@@ -4932,6 +4938,36 @@ body:has(.gear-soon) #smooth {
 }
 
 @media (max-width: 700px) {
+  .work-page .cover .meta {
+    margin-top: 8px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .work-page .cover strong {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: -0.2px;
+    overflow-wrap: anywhere;
+  }
+
+  .work-page .cover span {
+    display: none;
+  }
+
+  .work-page .covers:not([data-cols="3"]) {
+    gap: 6px !important;
+  }
+
+  .work-page .covers:not([data-cols="3"]) .meta {
+    display: none;
+  }
+
+  .work-page .covers:not([data-cols="3"]) .cover {
+    contain-intrinsic-size: auto 110px;
+  }
+
   body:has(.stage-scroll) {
     padding-top: 0;
   }

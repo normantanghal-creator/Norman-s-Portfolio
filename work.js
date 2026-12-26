@@ -49,6 +49,7 @@ if (covers && catBox && density) {
       covers.classList.remove("is-loading");
       if (count) count.classList.remove("is-loading");
       covers.style.setProperty("--cols", String(cols));
+      covers.dataset.cols = String(cols);
       list.forEach((photo, index) => {
         const article = document.createElement("article");
         article.className = "cover";
