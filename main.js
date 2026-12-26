@@ -257,6 +257,14 @@ function lockBox(element) {
   element.dataset.locked = "1";
 }
 
+function unlockPhoneFrames() {
+  document.querySelectorAll("[data-locked]").forEach((element) => {
+    element.style.height = "";
+    element.style.minHeight = "";
+    delete element.dataset.locked;
+  });
+}
+
 function lockPhoneFrames() {
   if (!onPhone()) return;
   const hero = document.querySelector(".hero");
@@ -856,8 +864,16 @@ if (root) {
     });
   });
 
+  let lockedWidth = window.innerWidth;
   window.addEventListener("resize", () => {
     syncNativeClass();
+    // The width only changes on a rotation or a fold, not when the address bar hides.
+    if (window.innerWidth !== lockedWidth) {
+      lockedWidth = window.innerWidth;
+      unlockPhoneFrames();
+      lockPhoneFrames();
+      paintedY = null;
+    }
     forgetScrollMeasures();
     target = clamp(target);
   });

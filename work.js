@@ -110,7 +110,7 @@ if (covers && catBox && density) {
         const fit = Number(document.documentElement.style.zoom) || 1;
         const viewW = window.innerWidth / fit;
         const viewH = window.innerHeight / fit;
-        const maxW = viewW - (window.innerWidth < 700 ? 96 : 140);
+        const maxW = viewW - (onPhone() ? 112 : 180);
         const maxH = viewH - (window.innerWidth < 700 ? 170 : 190);
         const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
         if (!Number.isFinite(scale) || scale <= 0) return;
