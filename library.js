@@ -50,10 +50,13 @@ function safeImage(value) {
   return image;
 }
 
-function gridImage(value, width = 1400) {
+// 1080 covers the full width of a 3x phone screen.
+const gridWidth = window.matchMedia("(max-width: 640px)").matches ? 1080 : 1400;
+
+function gridImage(value, width = gridWidth) {
   const image = safeImage(value);
   if (!image || image.startsWith("data:")) return image;
-  const size = width >= 2000 ? 2200 : 1400;
+  const size = width >= 2000 ? 2200 : width === 1080 ? 1080 : 1400;
   return `/api/preview?src=${encodeURIComponent(image)}&w=${size}`;
 }
 
@@ -88,7 +91,7 @@ function homePhotoSources(library) {
     const clean = String(src || "").startsWith("/api/preview?") ? String(src) : safeImage(src);
     if (clean && !sources.includes(clean)) sources.push(clean);
   };
-  add(gridImage(library.heroImage));
+  add(gridImage(library.heroImage, 1400));
   library.photos
     .filter((photo) => photo.starred)
     .sort((a, b) => (a.starredAt || 0) - (b.starredAt || 0))

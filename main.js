@@ -277,7 +277,7 @@ function paintHero(library) {
     lede.hidden = !library.heroText;
   }
   const photo = document.querySelector(".hero-photo");
-  const heroSrc = gridImage(library.heroImage);
+  const heroSrc = gridImage(library.heroImage, 1400);
   const image = heroSrc ? `url("${heroSrc.replace(/["\\]/g, "")}")` : "";
   const solid = library.heroStyle === "solid" && image;
   hero.classList.toggle("is-overlay", Boolean(image) && !solid);
