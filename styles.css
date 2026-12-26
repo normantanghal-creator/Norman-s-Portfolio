@@ -486,6 +486,10 @@ details.menu > div::before {
   color: rgba(255, 255, 255, 0.86);
 }
 
+.hero.is-overlay .soon {
+  color: rgba(255, 255, 255, 0.86);
+}
+
 .hero.is-overlay .btn-light {
   background: #f4f4f4;
   color: #111;
