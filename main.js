@@ -178,6 +178,10 @@ function paintAboutPhotos(library) {
   img.alt = "";
   img.decoding = "async";
   img.src = src;
+  img.addEventListener("load", () => {
+    aboutFit = "";
+    fitAbout();
+  }, { once: true });
   button.appendChild(img);
   button.addEventListener("click", () => openAboutViewer(0, button));
   box.appendChild(button);
@@ -720,6 +724,56 @@ function aboutFits(title, pinStyle, screen) {
   return aboutCopy.offsetTop + aboutCopy.offsetHeight - top <= room;
 }
 
+function aboutSlack(title, pinStyle, screen) {
+  const room = screen - parseFloat(pinStyle.paddingTop) - parseFloat(pinStyle.paddingBottom);
+  const top = Math.min(title.offsetTop, aboutCopy.offsetTop);
+  return (room - (aboutCopy.offsetTop + aboutCopy.offsetHeight - top)) / 2;
+}
+
+function aboutWordGap() {
+  const lines = [...aboutCopy.querySelectorAll(".about-line")];
+  if (lines.length < 2) return 1;
+  const style = getComputedStyle(aboutCopy);
+  const probe = document.createElement("span");
+  probe.style.cssText = `position:fixed;left:-9999px;white-space:pre;font:${style.font};letter-spacing:${style.letterSpacing};`;
+  probe.textContent = "a b";
+  document.body.appendChild(probe);
+  const spaced = probe.getBoundingClientRect().width;
+  probe.textContent = "ab";
+  const normal = Math.max(1, spaced - probe.getBoundingClientRect().width);
+  probe.remove();
+  let maxGap = 0;
+  lines.slice(0, -1).forEach((line) => {
+    const words = [...line.querySelectorAll(".about-word")];
+    for (let i = 1; i < words.length; i++) {
+      maxGap = Math.max(maxGap, words[i].getBoundingClientRect().left - words[i - 1].getBoundingClientRect().right);
+    }
+  });
+  return maxGap / normal;
+}
+
+// Tall phones leave a large empty band around a short 16px passage. Narrow the column
+// so the same type wraps to more lines and the top and bottom gaps shrink evenly.
+function tightenAboutWidth(title, pinStyle, screen) {
+  aboutCopy.style.maxWidth = "";
+  if (!window.matchMedia("(max-width: 640px) and (min-height: 501px)").matches) return;
+  balanceAboutLines();
+  const font = parseFloat(getComputedStyle(aboutCopy).fontSize) || 16;
+  const minW = Math.round(font * 11.25);
+  let width = aboutCopy.clientWidth;
+  while (aboutSlack(title, pinStyle, screen) > 40 && width - 10 >= minW) {
+    const next = width - 10;
+    aboutCopy.style.maxWidth = `${next}px`;
+    balanceAboutLines();
+    if (!aboutFits(title, pinStyle, screen) || aboutWordGap() > 2.05) {
+      aboutCopy.style.maxWidth = `${width}px`;
+      balanceAboutLines();
+      break;
+    }
+    width = next;
+  }
+}
+
 // Keep the heading and every line of About visible while the section is pinned on every screen.
 // Spacing tightens first, then text shrinks down to 12px displayed. Longer text scrolls normally.
 function fitAbout() {
@@ -736,10 +790,13 @@ function fitAbout() {
   if (key !== aboutFit) {
     aboutFit = key;
     track.style.removeProperty("--about-size");
+    track.style.removeProperty("--about-hscale");
     track.classList.remove("is-tight");
+    aboutCopy.style.maxWidth = "";
     balanceAboutLines();
     const minCssPx = 12 / viewScale();
-    let size = parseFloat(getComputedStyle(aboutCopy).fontSize);
+    const base = parseFloat(getComputedStyle(aboutCopy).fontSize);
+    let size = base;
     if (!aboutFits(title, pinStyle, screen)) {
       track.classList.add("is-tight");
       balanceAboutLines();
@@ -747,13 +804,18 @@ function fitAbout() {
     while (size >= minCssPx && !aboutFits(title, pinStyle, screen)) {
       size -= 0.5;
       track.style.setProperty("--about-size", `${size}px`);
+      track.style.setProperty("--about-hscale", String(Math.min(1, size / Math.max(base, 1))));
       balanceAboutLines();
     }
-    aboutFree = lessMotion.matches || size < minCssPx;
+    aboutFree = size < minCssPx;
     if (size < minCssPx) {
       track.style.removeProperty("--about-size");
+      track.style.removeProperty("--about-hscale");
       track.classList.remove("is-tight");
+      aboutCopy.style.maxWidth = "";
       balanceAboutLines();
+    } else {
+      tightenAboutWidth(title, pinStyle, screen);
     }
     // On phones a portrait makes the section taller than the screen. It scrolls past before the text pins.
     aboutLift = aboutFree || !onPhone() ? 0 : Math.max(0, pin.offsetHeight - screen);
@@ -796,7 +858,9 @@ function paintAbout(scrollY) {
     const span = Math.min(1, Math.max(0, pinned / travel));
     effect = Math.min(1, Math.max(0, (span - 0.14) / 0.72));
   }
-  const stepped = Math.min(aboutWords.length, Math.ceil((effect * aboutWords.length) / 5) * 5);
+  const stepped = lessMotion.matches
+    ? aboutWords.length
+    : Math.min(aboutWords.length, Math.ceil((effect * aboutWords.length) / 5) * 5);
   if (stepped === aboutMark) return;
   aboutMark = stepped;
   aboutWords.forEach((word, index) => {
@@ -984,7 +1048,8 @@ if (root) {
     const pinned = element.id === "about" && !aboutFree;
     const gap = pinned ? pinStick() : onPhone() ? navHeight() + 12 : offset;
     if (onPhone()) syncNavSpace();
-    const top = native ? Math.max(0, layoutTop(element) - gap) : clamp(layoutTop(element) - gap);
+    const lift = pinned ? aboutLift : 0;
+    const top = native ? Math.max(0, layoutTop(element) - gap + lift) : clamp(layoutTop(element) - gap + lift);
     if (element.id === "book") {
       heading = null;
       glide = { element, offset: gap, from: native ? window.scrollY / viewScale() : current, to: top, start: performance.now(), duration: 2000 };
