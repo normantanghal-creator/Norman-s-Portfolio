@@ -143,6 +143,23 @@ img,
   padding-top: 8px;
 }
 
+#smooth:has(.site-foot) {
+  min-height: calc((100vh / var(--fit)) - 64px);
+  min-height: calc((100svh / var(--fit)) - 64px);
+  display: flex;
+  flex-direction: column;
+}
+
+#smooth:has(.site-foot) .page {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+#smooth:has(.site-foot) .page > * {
+  flex-shrink: 0;
+}
+
 html.is-native-scroll,
 html.is-native-scroll body {
   height: auto;
@@ -163,6 +180,11 @@ html.is-native-scroll .stage-scroll {
 
 html.is-native-scroll #smooth {
   transform: none !important;
+}
+
+html.is-native-scroll #smooth:has(.site-foot) {
+  min-height: calc((100vh / var(--fit)) - 72px);
+  min-height: calc((100svh / var(--fit)) - 72px);
 }
 
 html.is-native-scroll .about-pin,
@@ -889,9 +911,12 @@ html[data-theme="oled"] .about-viewer .viewer-shade {
 
 .takeover {
   position: relative;
+  isolation: isolate;
+  flex: none;
   --take-steps: 2;
   height: calc((100vh + var(--take-steps) * 100vh + 60vh) / var(--fit));
   height: calc((100svh + var(--take-steps) * 100svh + 60svh) / var(--fit));
+  margin: 48px 0 80px;
 }
 
 .takeover-pin {
@@ -966,6 +991,7 @@ html[data-theme="oled"] .take-index i {
 
 .takeover.is-still {
   height: auto;
+  margin-bottom: 80px;
 }
 
 .takeover.is-still .takeover-pin {
@@ -1071,8 +1097,6 @@ html[data-theme="oled"] .take-index i {
 
 .book {
   padding: 120px 0 48px;
-  min-height: calc(100vh / var(--fit));
-  min-height: calc(100svh / var(--fit));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1146,12 +1170,19 @@ html[data-theme="oled"] .take-index i {
   margin-top: 8px;
 }
 
+.site-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+  padding: 24px 32px 32px;
+}
+
 .maker-credit {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  margin-top: 20px;
+  margin-top: 0;
   margin-bottom: 0;
   padding: 8px 8px 0;
   border-radius: 8px;
@@ -1669,6 +1700,7 @@ html[data-theme="dark"] .viewer {
 
   .takeover {
     height: calc(100svh + (var(--take-steps) + 1) * 72svh);
+    margin: 32px 0 48px;
   }
 
   .takeover-pin {
@@ -1727,6 +1759,11 @@ html[data-theme="dark"] .viewer {
 
   .book {
     padding-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  .site-foot {
+    padding: 16px 16px 24px;
   }
 
   .covers,
@@ -5017,6 +5054,10 @@ body:has(.gear-soon) #smooth {
 
   #smooth {
     transform: none !important;
+  }
+
+  #smooth:has(.site-foot) {
+    min-height: calc(100svh - var(--nav-space, 108px));
   }
 
   .nav-inner {
