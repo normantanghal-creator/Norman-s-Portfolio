@@ -1629,6 +1629,18 @@ html[data-theme="dark"] .viewer {
     padding: calc(16px + env(safe-area-inset-top, 0px)) 0 calc(16px + env(safe-area-inset-bottom, 0px));
   }
 
+  @media (max-width: 640px) {
+    .about-track::after {
+      height: 80svh;
+    }
+
+    .about-pin {
+      top: var(--about-stick, 12px);
+      min-height: 0;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 0 calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
   .about-track.is-free::after {
     display: none;
   }
@@ -5128,6 +5140,13 @@ body:has(.gear-soon) #smooth {
     min-height: 100svh;
   }
 
+  @media (max-width: 640px) {
+    .about-pin {
+      top: var(--about-stick, 12px);
+      min-height: 0;
+    }
+  }
+
   .takeover-pin {
     top: 0;
     height: 100svh;
@@ -5281,6 +5300,15 @@ body:has(.gear-soon) #smooth {
     line-height: calc(var(--size) * 1.32);
   }
 
+  .about-track::after {
+    height: 80svh;
+  }
+
+  .about-pin {
+    top: var(--about-stick, 8px);
+    min-height: 0;
+  }
+
   .hero.is-overlay {
     min-height: fit-content;
     padding-top: 24px;
@@ -5316,6 +5344,45 @@ body:has(.gear-soon) #smooth {
 
   .take-photo {
     height: 100%;
+  }
+}
+
+/* A short portrait phone is not sideways. Keep About type and line height steady if the address bar changes the height. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .about-track {
+    --about-base: 16px;
+    --about-h2: 26px;
+  }
+
+  .about {
+    gap: 32px;
+  }
+
+  .about-track.is-tight .about {
+    gap: 12px;
+  }
+
+  .about h2 {
+    letter-spacing: -0.7px;
+  }
+
+  .about-copy {
+    max-width: 520px;
+    line-height: calc(var(--size) * 1.35);
+  }
+
+  .about-track.is-tight .about-copy {
+    line-height: calc(var(--size) * 1.3);
+  }
+
+  .about-track::after {
+    height: 80svh;
+  }
+
+  .about-pin {
+    top: var(--about-stick, 12px);
+    min-height: 0;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 0 calc(12px + env(safe-area-inset-bottom, 0px));
   }
 }
 

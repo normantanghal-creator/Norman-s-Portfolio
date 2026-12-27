@@ -589,10 +589,33 @@ let aboutShots = [];
 let aboutFit = "";
 let aboutLift = 0;
 let aboutFree = false;
+let aboutLayoutH = 0;
 const lessMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function aboutStick() {
+  if (onPhone()) {
+    const pin = document.querySelector(".about-pin");
+    const top = pin ? parseFloat(getComputedStyle(pin).top) : NaN;
+    if (Number.isFinite(top)) return top - aboutLift;
+  }
   return pinStick() - aboutLift;
+}
+
+function placeAboutPin(pin) {
+  if (!pin || !onPhone() || aboutFree) {
+    if (pin) pin.style.removeProperty("--about-stick");
+    return;
+  }
+  const phoneColumn = window.matchMedia("(max-width: 640px), (max-width: 980px) and (max-height: 500px)").matches;
+  if (!phoneColumn) {
+    pin.style.removeProperty("--about-stick");
+    return;
+  }
+  const nav = document.querySelector(".nav");
+  const header = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().bottom : 0;
+  const viewH = aboutLayoutH || window.innerHeight;
+  const top = Math.max(header, Math.round((viewH - pin.offsetHeight) / 2));
+  pin.style.setProperty("--about-stick", `${top}px`);
 }
 
 // Balance line breaks so every justified line has straight edges without wide word gaps,
@@ -724,58 +747,8 @@ function aboutFits(title, pinStyle, screen) {
   return aboutCopy.offsetTop + aboutCopy.offsetHeight - top <= room;
 }
 
-function aboutSlack(title, pinStyle, screen) {
-  const room = screen - parseFloat(pinStyle.paddingTop) - parseFloat(pinStyle.paddingBottom);
-  const top = Math.min(title.offsetTop, aboutCopy.offsetTop);
-  return (room - (aboutCopy.offsetTop + aboutCopy.offsetHeight - top)) / 2;
-}
-
-function aboutWordGap() {
-  const lines = [...aboutCopy.querySelectorAll(".about-line")];
-  if (lines.length < 2) return 1;
-  const style = getComputedStyle(aboutCopy);
-  const probe = document.createElement("span");
-  probe.style.cssText = `position:fixed;left:-9999px;white-space:pre;font:${style.font};letter-spacing:${style.letterSpacing};`;
-  probe.textContent = "a b";
-  document.body.appendChild(probe);
-  const spaced = probe.getBoundingClientRect().width;
-  probe.textContent = "ab";
-  const normal = Math.max(1, spaced - probe.getBoundingClientRect().width);
-  probe.remove();
-  let maxGap = 0;
-  lines.slice(0, -1).forEach((line) => {
-    const words = [...line.querySelectorAll(".about-word")];
-    for (let i = 1; i < words.length; i++) {
-      maxGap = Math.max(maxGap, words[i].getBoundingClientRect().left - words[i - 1].getBoundingClientRect().right);
-    }
-  });
-  return maxGap / normal;
-}
-
-// Tall phones leave a large empty band around a short 16px passage. Narrow the column
-// so the same type wraps to more lines and the top and bottom gaps shrink evenly.
-function tightenAboutWidth(title, pinStyle, screen) {
-  aboutCopy.style.maxWidth = "";
-  if (!window.matchMedia("(max-width: 640px) and (min-height: 501px)").matches) return;
-  balanceAboutLines();
-  const font = parseFloat(getComputedStyle(aboutCopy).fontSize) || 16;
-  const minW = Math.round(font * 11.25);
-  let width = aboutCopy.clientWidth;
-  while (aboutSlack(title, pinStyle, screen) > 40 && width - 10 >= minW) {
-    const next = width - 10;
-    aboutCopy.style.maxWidth = `${next}px`;
-    balanceAboutLines();
-    if (!aboutFits(title, pinStyle, screen) || aboutWordGap() > 2.05) {
-      aboutCopy.style.maxWidth = `${width}px`;
-      balanceAboutLines();
-      break;
-    }
-    width = next;
-  }
-}
-
 // Keep the heading and every line of About visible while the section is pinned on every screen.
-// Spacing tightens first, then text shrinks down to 12px displayed. Longer text scrolls normally.
+// Size, line breaks and column width stay locked until the width, orientation, or text changes.
 function fitAbout() {
   const track = document.querySelector(".about-track");
   const pin = document.querySelector(".about-pin");
@@ -785,10 +758,12 @@ function fitAbout() {
   const width = track.clientWidth;
   track.classList.remove("is-free");
   const pinStyle = getComputedStyle(pin);
-  const screen = onPhone() ? parseFloat(pinStyle.minHeight) : pin.offsetHeight;
-  const key = [width, screen, viewScale(), lessMotion.matches, aboutShots.length, aboutText].join("|");
+  const orient = window.innerWidth > window.innerHeight ? "land" : "port";
+  const key = [width, window.innerWidth, orient, viewScale(), lessMotion.matches, aboutShots.length, aboutText].join("|");
   if (key !== aboutFit) {
     aboutFit = key;
+    aboutLayoutH = window.innerHeight;
+    const screen = onPhone() ? aboutLayoutH : pin.offsetHeight;
     track.style.removeProperty("--about-size");
     track.style.removeProperty("--about-hscale");
     track.classList.remove("is-tight");
@@ -797,29 +772,33 @@ function fitAbout() {
     const minCssPx = 12 / viewScale();
     const base = parseFloat(getComputedStyle(aboutCopy).fontSize);
     let size = base;
-    if (!aboutFits(title, pinStyle, screen)) {
+    if (!onPhone()) {
+      if (!aboutFits(title, pinStyle, screen)) {
+        track.classList.add("is-tight");
+        balanceAboutLines();
+      }
+      while (size >= minCssPx && !aboutFits(title, pinStyle, screen)) {
+        size -= 0.5;
+        track.style.setProperty("--about-size", `${size}px`);
+        track.style.setProperty("--about-hscale", String(Math.min(1, size / Math.max(base, 1))));
+        balanceAboutLines();
+      }
+    } else if (!aboutFits(title, pinStyle, screen)) {
       track.classList.add("is-tight");
       balanceAboutLines();
     }
-    while (size >= minCssPx && !aboutFits(title, pinStyle, screen)) {
-      size -= 0.5;
-      track.style.setProperty("--about-size", `${size}px`);
-      track.style.setProperty("--about-hscale", String(Math.min(1, size / Math.max(base, 1))));
-      balanceAboutLines();
-    }
-    aboutFree = size < minCssPx;
-    if (size < minCssPx) {
+    aboutFree = !onPhone() && size < minCssPx;
+    if (!onPhone() && size < minCssPx) {
       track.style.removeProperty("--about-size");
       track.style.removeProperty("--about-hscale");
       track.classList.remove("is-tight");
       aboutCopy.style.maxWidth = "";
       balanceAboutLines();
-    } else {
-      tightenAboutWidth(title, pinStyle, screen);
     }
     // On phones a portrait makes the section taller than the screen. It scrolls past before the text pins.
     aboutLift = aboutFree || !onPhone() ? 0 : Math.max(0, pin.offsetHeight - screen);
     track.style.setProperty("--about-lift", `${aboutLift}px`);
+    placeAboutPin(pin);
   }
   track.classList.toggle("is-free", aboutFree);
   forgetScrollMeasures();
@@ -986,12 +965,7 @@ if (root) {
       if (!pin || !title || aboutFree) return;
       const box = pin.getBoundingClientRect();
       const reading = box.top < window.innerHeight && box.bottom > 0;
-      const pinStyle = getComputedStyle(pin);
-      const screen = onPhone() ? parseFloat(pinStyle.minHeight) : pin.offsetHeight;
-      if (reading && aboutFits(title, pinStyle, screen)) {
-        balanceAboutLines();
-        return;
-      }
+      if (reading) return;
       aboutFit = "";
       fitAbout();
     });
@@ -1139,18 +1113,36 @@ if (root) {
   });
 
   let lockedWidth = window.innerWidth;
+  let lockedOrient = window.innerWidth > window.innerHeight;
+  const refitAboutLayout = () => {
+    aboutFit = "";
+    forgetScrollMeasures();
+    fitAbout();
+  };
   window.addEventListener("resize", () => {
     syncNativeClass();
-    // The width only changes on a rotation or a fold, not when the address bar hides.
-    if (window.innerWidth !== lockedWidth) {
+    // Address-bar show/hide changes height only. About size stays locked until width or orientation changes.
+    const orient = window.innerWidth > window.innerHeight;
+    const widthChanged = window.innerWidth !== lockedWidth;
+    if (widthChanged) {
       lockedWidth = window.innerWidth;
       unlockPhoneFrames();
       lockPhoneFrames();
       paintedY = null;
     }
-    forgetScrollMeasures();
-    fitAbout();
+    if (widthChanged || orient !== lockedOrient) {
+      lockedOrient = orient;
+      refitAboutLayout();
+    } else {
+      forgetScrollMeasures();
+      paintAbout(window.scrollY / viewScale());
+    }
     target = clamp(target);
+  });
+  window.addEventListener("orientationchange", () => {
+    lockedWidth = window.innerWidth;
+    lockedOrient = window.innerWidth > window.innerHeight;
+    refitAboutLayout();
   });
 
   if (location.hash.length > 1) {
