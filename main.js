@@ -611,9 +611,7 @@ function placeAboutPin(pin) {
     pin.style.removeProperty("--about-stick");
     return;
   }
-  const nav = document.querySelector(".nav");
-  const header = nav && getComputedStyle(nav).position === "fixed" ? Math.round(nav.getBoundingClientRect().bottom) : 0;
-  pin.style.setProperty("--about-stick", `${header + 16}px`);
+  pin.style.setProperty("--about-stick", "0px");
 }
 
 // Balance line breaks so every justified line has straight edges without wide word gaps,

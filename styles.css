@@ -1631,14 +1631,15 @@ html[data-theme="dark"] .viewer {
 
   @media (max-width: 640px) {
     .about-track::after {
-      height: 8svh;
+      height: 1760px;
     }
 
     .about-pin {
-      top: calc(var(--about-stick, 16px) + env(safe-area-inset-top, 0px));
+      top: 0;
       z-index: 2;
-      min-height: 0;
-      padding: 16px 0;
+      height: 100dvh;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
       background: var(--bg);
     }
   }
@@ -5144,8 +5145,9 @@ body:has(.gear-soon) #smooth {
 
   @media (max-width: 640px) {
     .about-pin {
-      top: calc(var(--about-stick, 16px) + env(safe-area-inset-top, 0px));
-      min-height: 0;
+      top: 0;
+      height: 100dvh;
+      min-height: 100dvh;
     }
   }
 
@@ -5378,14 +5380,15 @@ body:has(.gear-soon) #smooth {
   }
 
   .about-track::after {
-    height: 8svh;
+    height: 1760px;
   }
 
   .about-pin {
-    top: calc(var(--about-stick, 16px) + env(safe-area-inset-top, 0px));
+    top: 0;
     z-index: 2;
-    min-height: 0;
-    padding: 16px 0;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
     background: var(--bg);
   }
 }
