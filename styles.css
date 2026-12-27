@@ -20,6 +20,7 @@
   --heading: "Instrument Sans", sans-serif;
   --body: Manrope, sans-serif;
   --fit: 1;
+  --section-space: 48px;
 }
 
 html[data-theme="oled"] {
@@ -185,6 +186,27 @@ html.is-native-scroll #smooth {
 html.is-native-scroll #smooth:has(.site-foot) {
   min-height: calc((100vh / var(--fit)) - 72px);
   min-height: calc((100svh / var(--fit)) - 72px);
+}
+
+.section-block {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  padding-block: var(--section-space);
+}
+
+.section-block:has(#book) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc((100vh / var(--fit)) - 64px - 120px);
+  min-height: calc((100svh / var(--fit)) - 64px - 120px);
+  box-sizing: border-box;
+}
+
+html.is-native-scroll .section-block:has(#book) {
+  min-height: calc((100vh / var(--fit)) - 72px - 120px);
+  min-height: calc((100svh / var(--fit)) - 72px - 120px);
 }
 
 html.is-native-scroll .about-pin,
@@ -916,7 +938,7 @@ html[data-theme="oled"] .about-viewer .viewer-shade {
   --take-steps: 2;
   height: calc((100vh + var(--take-steps) * 100vh + 60vh) / var(--fit));
   height: calc((100svh + var(--take-steps) * 100svh + 60svh) / var(--fit));
-  margin: 48px 0 80px;
+  margin: 0;
 }
 
 .takeover-pin {
@@ -991,7 +1013,6 @@ html[data-theme="oled"] .take-index i {
 
 .takeover.is-still {
   height: auto;
-  margin-bottom: 80px;
 }
 
 .takeover.is-still .takeover-pin {
@@ -1096,7 +1117,7 @@ html[data-theme="oled"] .take-index i {
 }
 
 .book {
-  padding: 120px 0 48px;
+  padding: 48px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1171,6 +1192,8 @@ html[data-theme="oled"] .take-index i {
 }
 
 .site-foot {
+  isolation: isolate;
+  flex: none;
   margin-top: auto;
   display: flex;
   justify-content: center;
@@ -1698,9 +1721,18 @@ html[data-theme="dark"] .viewer {
     margin: 0 0 8px;
   }
 
+  .section-block {
+    padding-block: 32px;
+  }
+
+  .section-block:has(#book),
+  html.is-native-scroll .section-block:has(#book) {
+    min-height: calc(100svh - var(--nav-space, 108px) - 112px);
+  }
+
   .takeover {
     height: calc(100svh + (var(--take-steps) + 1) * 72svh);
-    margin: 32px 0 48px;
+    margin: 0;
   }
 
   .takeover-pin {
