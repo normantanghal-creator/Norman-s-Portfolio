@@ -1507,7 +1507,7 @@ html[data-theme="dark"] .viewer {
   letter-spacing: -0.3px;
 }
 
-.cover span {
+.cover .meta span {
   display: block;
   margin-top: 4px;
   color: var(--muted);
@@ -5186,7 +5186,7 @@ body:has(.gear-soon) #smooth {
     overflow-wrap: anywhere;
   }
 
-  .work-page .cover span {
+  .work-page .cover .meta span {
     display: none;
   }
 
@@ -5542,6 +5542,13 @@ body:has(.gear-soon) #smooth {
   user-select: none;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0));
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 10px rgba(0, 0, 0, 0.35);
+}
+
+.cover .demo > .photo-credit {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .photo-credit.is-fit {

@@ -33,13 +33,70 @@
     if (credit) credit.remove();
   }
 
-  function fitTileCredit(host, credit) {
+  const BASE_CREDIT = 12;
+  const MIN_CREDIT = 6;
+  const SCALE_INDEXES = { 2: true, 4: true, 5: true, 6: true };
+
+  function clearCreditSize(credit) {
+    credit.style.fontSize = "";
+    credit.style.lineHeight = "";
+    credit.style.padding = "";
+  }
+
+  function setCreditSize(credit, size) {
+    const px = Math.round(size * 10) / 10;
+    credit.style.fontSize = `${px}px`;
+    credit.style.lineHeight = `${Math.round(((px * 4) / 3) * 10) / 10}px`;
+    const scale = px / BASE_CREDIT;
+    credit.style.padding = `${Math.max(8, Math.round(20 * scale))}px ${Math.max(6, Math.round(12 * scale))}px ${Math.max(4, Math.round(8 * scale))}px ${Math.max(4, Math.round(8 * scale))}px`;
+  }
+
+  function fitCreditSize(host, credit, target) {
     credit.hidden = false;
     credit.classList.remove("is-fit");
-    if (!host.closest(".cover")) return;
-    if (credit.scrollWidth + 16 <= host.clientWidth) return;
-    credit.classList.add("is-fit");
+    let size = target;
+    setCreditSize(credit, size);
+    const width = host.clientWidth;
+    if (!width) return size;
+    while (size > MIN_CREDIT && credit.scrollWidth + 4 > width) {
+      size -= 0.5;
+      setCreditSize(credit, size);
+    }
     credit.hidden = credit.offsetHeight + 8 > host.clientHeight;
+    return size;
+  }
+
+  function galleryLists() {
+    const lists = [];
+    const covers = [...document.querySelectorAll(".cover .demo")];
+    if (covers.length) lists.push(covers);
+    const frames = [...document.querySelectorAll(".card .frame")];
+    if (frames.length) lists.push(frames);
+    const takes = [...document.querySelectorAll(".take-photo")];
+    if (takes.length) lists.push(takes);
+    return lists;
+  }
+
+  function scaleGalleryCredits() {
+    const scaled = new Set();
+    galleryLists().forEach((hosts) => {
+      if (hosts.length < 3) return;
+      const ref = hosts[2];
+      const refCredit = creditOn(ref);
+      if (!refCredit || !ref.clientWidth) return;
+      const refSize = fitCreditSize(ref, refCredit, BASE_CREDIT);
+      scaled.add(ref);
+      hosts.forEach((host, index) => {
+        const n = index + 1;
+        const credit = creditOn(host);
+        if (!credit || n === 3) return;
+        if (!SCALE_INDEXES[n]) return;
+        const ratio = (host.clientWidth || ref.clientWidth) / ref.clientWidth;
+        fitCreditSize(host, credit, refSize * ratio);
+        scaled.add(host);
+      });
+    });
+    return scaled;
   }
 
   function viewScale() {
@@ -107,12 +164,20 @@
       } else {
         clearCredit(heroPhoto);
       }
-      document
-        .querySelectorAll(".card .frame, .take-photo, .about-shot, .cover .demo, #viewer .viewer-photo")
-        .forEach((host) => {
-          const credit = hostCredit(host);
-          fitTileCredit(host, credit);
-        });
+      const hosts = [
+        ...document.querySelectorAll(".card .frame, .take-photo, .about-shot, .cover .demo, #viewer .viewer-photo"),
+      ];
+      hosts.forEach((host) => {
+        const credit = hostCredit(host);
+        clearCreditSize(credit);
+      });
+      const scaled = scaleGalleryCredits();
+      hosts.forEach((host) => {
+        if (scaled.has(host)) return;
+        const credit = creditOn(host);
+        if (!credit) return;
+        fitCreditSize(host, credit, BASE_CREDIT);
+      });
       stampAboutViewer();
       startFollow();
     } finally {
