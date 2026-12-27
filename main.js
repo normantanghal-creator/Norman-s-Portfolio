@@ -612,10 +612,8 @@ function placeAboutPin(pin) {
     return;
   }
   const nav = document.querySelector(".nav");
-  const header = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().bottom : 0;
-  const viewH = aboutLayoutH || window.innerHeight;
-  const top = Math.max(header, Math.round((viewH - pin.offsetHeight) / 2));
-  pin.style.setProperty("--about-stick", `${top}px`);
+  const header = nav && getComputedStyle(nav).position === "fixed" ? Math.round(nav.getBoundingClientRect().bottom) : 0;
+  pin.style.setProperty("--about-stick", `${header + 16}px`);
 }
 
 // Balance line breaks so every justified line has straight edges without wide word gaps,
