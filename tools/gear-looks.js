@@ -5,12 +5,14 @@ import {
   RepeatWrapping, RGBAFormat, Vector3,
 } from "three";
 
-let textures = null;
+// The textures exist from the start, so shaders can be built while the grain is still being worked out.
+const textures = {};
+["pebble", "speckle", "grain"].forEach((name) => { textures[name] = new DataTexture(null, 1, 1, RGBAFormat); });
 export function useGrain(patterns) {
-  textures = {};
   Object.keys(patterns).forEach((name) => {
     const { size, data } = patterns[name];
-    const texture = new DataTexture(data, size, size, RGBAFormat);
+    const texture = textures[name];
+    texture.image = { data, width: size, height: size };
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;

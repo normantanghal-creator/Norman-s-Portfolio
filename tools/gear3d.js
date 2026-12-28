@@ -212,7 +212,6 @@ function create(canvas, options) {
     const reply = await fetch(piece.url);
     if (!reply.ok) throw new Error(`${piece.url} answered ${reply.status}`);
     const file = await unpack(new Uint8Array(await reply.arrayBuffer()));
-    await grainy;
     await breathe(piece);
     const model = await loader.parseAsync(file, "");
     const root = model.scene;
@@ -256,7 +255,7 @@ function create(canvas, options) {
       await breathe(piece);
       piece.meshes.slice(i, i + 6).forEach((mesh) => built.push(renderer.compileAsync(mesh, view, scene)));
     }
-    await Promise.all(built);
+    await Promise.all([grainy, ...built]);
     for (let i = 0; i < piece.meshes.length; i += 8) {
       await breathe(piece);
       send(piece, piece.meshes.slice(i, i + 8));
@@ -548,5 +547,8 @@ function create(canvas, options) {
     state: () => ({ rotation: holder.quaternion.toArray(), zoom, pan: [pan.x, pan.y], drawing: Boolean(raf), lost, tier, kept: [...pieces.values()].filter((one) => one.ready).length, calls: renderer.info.render.calls }),
   };
 }
+
+// The grain takes the longest, so it starts before the rest of the page is even there.
+if (window.WebGL2RenderingContext && window.Worker) grained().catch(() => {});
 
 window.Gear3D = { create, supported };

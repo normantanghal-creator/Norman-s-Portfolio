@@ -47,14 +47,16 @@
         resolve(window.Gear3D);
         return;
       }
-      var script = document.createElement("script");
-      script.src = view.getAttribute("data-engine");
-      script.onload = function () {
+      // The page already asked for the 3D code in its head. By the window's load event it has arrived or failed.
+      var arrived = function () {
         if (window.Gear3D && window.Gear3D.supported()) resolve(window.Gear3D);
         else reject(new Error("no 3D"));
       };
-      script.onerror = reject;
-      document.head.appendChild(script);
+      var script = document.querySelector("script[src='" + view.getAttribute("data-engine") + "']");
+      if (!script || document.readyState === "complete") return arrived();
+      script.addEventListener("load", arrived);
+      script.addEventListener("error", arrived);
+      window.addEventListener("load", arrived);
     }).then(function (engine) {
       viewer = engine.create(canvas, {
         onLost: restart,
@@ -158,6 +160,8 @@
       if (!done || current !== index) return;
       view.classList.remove("gear-loading");
       view.classList.add("is-3d");
+      // Whoever was already dragging the picture now turns the piece.
+      if (held().length) grab();
       ahead(index);
     }).catch(function () {
       if (current !== index) return;
@@ -359,24 +363,34 @@
     if (!fingers[event.pointerId]) return;
     delete fingers[event.pointerId];
     spread = 0;
-    if (held().length || !viewer) return;
+    if (held().length) return;
     stage.classList.remove("is-held");
+    if (!live()) return;
     viewer.hold(false);
     if (event.type === "pointerup" && event.timeStamp - speed.at < 80) viewer.fling(speed.x, speed.y);
   }
 
+  function grab() {
+    view.classList.add("is-used");
+    viewer.hold(true);
+  }
+
   stage.addEventListener("pointerdown", function (event) {
-    if (!live() || (event.pointerType === "mouse" && event.button) || event.target.closest("button")) return;
+    if (view.classList.contains("no-3d") || (event.pointerType === "mouse" && event.button) || event.target.closest("button")) return;
     fingers[event.pointerId] = { x: event.clientX, y: event.clientY };
     if (stage.setPointerCapture) stage.setPointerCapture(event.pointerId);
     speed = { x: 0, y: 0, at: event.timeStamp };
     stage.classList.add("is-held");
-    view.classList.add("is-used");
-    viewer.hold(true);
+    if (live()) grab();
   });
   stage.addEventListener("pointermove", function (event) {
     var finger = fingers[event.pointerId];
-    if (!finger || !viewer) return;
+    if (!finger) return;
+    if (!live()) {
+      finger.x = event.clientX;
+      finger.y = event.clientY;
+      return;
+    }
     var before = held();
     var count = before.length;
     var from = count === 2 ? middle(before) : null;
