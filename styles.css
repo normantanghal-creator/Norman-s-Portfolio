@@ -5406,7 +5406,7 @@ html[data-theme="oled"] .gear-stage {
 .has-notes .gear-notes {
   display: grid;
   align-items: start;
-  max-width: 68ch;
+  max-width: 80ch;
   color: var(--muted);
   font-size: 17px;
   line-height: 26px;
@@ -5432,6 +5432,7 @@ html[data-theme="oled"] .gear-stage {
 .has-notes .gear-strip {
   grid-column: 2;
   grid-row: 1 / 3;
+  align-self: start;
 }
 
 .gear-count {
@@ -5649,9 +5650,19 @@ html[data-theme="oled"] .gear-strip button {
     padding: 0;
   }
 
+  .gear-view {
+    --foot: 52px;
+  }
+
   .gear-show {
     flex: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+
+  .gear-still {
+    height: calc(100% - var(--foot));
   }
 
   .gear-count {
@@ -5661,21 +5672,30 @@ html[data-theme="oled"] .gear-strip button {
     line-height: 20px;
   }
 
-  /* What is left after the title, buttons and pictures, so the whole viewer fits on one screen. */
+  /* What is left after the title and pictures, so the whole viewer fits on one screen. */
   .gear-stage {
-    flex: none;
+    grid-area: 1 / 1;
     height: 420px;
-    height: calc(100vh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines) - var(--notes, 0px));
-    height: calc(100svh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines) - var(--notes, 0px));
-    min-height: 200px;
-    max-height: 760px;
+    height: calc(100vh - var(--nav-space, 62px) - 180px - var(--title) * var(--lines) - var(--notes, 0px));
+    height: calc(100svh - var(--nav-space, 62px) - 180px - var(--title) * var(--lines) - var(--notes, 0px));
+    min-height: 252px;
+    max-height: 812px;
     border-radius: 20px;
   }
 
-  /* On small screens the buttons get their own row, clear of the model. */
+  /* On small screens the buttons share one row along the bottom of the stage. Between them it still turns. */
   .gear-bar {
+    grid-area: 1 / 1;
+    align-self: end;
+    z-index: 1;
     display: flex;
     gap: 8px;
+    margin: 10px;
+    pointer-events: none;
+  }
+
+  .gear-bar button {
+    pointer-events: auto;
   }
 
   .gear-arrow,
@@ -5689,20 +5709,10 @@ html[data-theme="oled"] .gear-strip button {
     margin-left: auto;
   }
 
-  .gear-arrow,
-  .gear-tools button {
-    background: var(--bg-2);
-  }
-
-  html[data-theme="oled"] .gear-arrow,
-  html[data-theme="oled"] .gear-tools button {
-    background: var(--bg-3);
-  }
-
   .gear-hint {
     left: 0;
     right: 0;
-    bottom: 10px;
+    bottom: 62px;
     text-align: center;
   }
 
@@ -5718,13 +5728,28 @@ html[data-theme="oled"] .gear-strip button {
   }
 
   .has-notes .gear-notes {
+    position: relative;
+    display: block;
     max-width: none;
+    overflow: hidden;
     font-size: 15px;
     line-height: 22px;
   }
 
+  .gear-notes p {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  .gear-notes .is-on {
+    position: relative;
+  }
+
   .has-notes .gear-strip {
-    margin-top: 4px;
+    grid-area: 2 / 1;
+    align-self: auto;
   }
 
   .gear-strip button {
@@ -6193,16 +6218,25 @@ html[data-theme="oled"] .gear-strip button {
     gap: 4px;
   }
 
+  .gear-bar {
+    margin: 8px;
+  }
+
+  .gear-arrow,
+  .gear-tools button {
+    width: 40px;
+  }
+
   .gear-stage {
-    max-height: calc(100vh - var(--nav-space, 62px) - 280px - var(--title) * var(--lines));
-    max-height: calc(100svh - var(--nav-space, 62px) - 280px - var(--title) * var(--lines));
+    max-height: calc(100vh - var(--nav-space, 62px) - 224px - var(--title) * var(--lines));
+    max-height: calc(100svh - var(--nav-space, 62px) - 224px - var(--title) * var(--lines));
   }
 }
 
 @media (max-width: 255px) {
   .gear-arrow,
   .gear-tools button {
-    width: 40px;
+    width: 34px;
   }
 }
 
@@ -6230,8 +6264,33 @@ html[data-theme="oled"] .gear-strip button {
 
   .gear.is-live .gear-head,
   .gear-bar,
+  .gear-strip,
   .gear-under {
     margin-left: calc(100% - 240px);
+  }
+
+  /* The stage is wide here, so the piece stands clear of the buttons in its corners. */
+  .gear-view {
+    --foot: 0px;
+  }
+
+  .gear-bar {
+    margin-right: 0;
+    margin-bottom: 0;
+  }
+
+  .gear-arrow,
+  .gear-tools button {
+    background: var(--bg-2);
+  }
+
+  html[data-theme="oled"] .gear-arrow,
+  html[data-theme="oled"] .gear-tools button {
+    background: var(--bg-3);
+  }
+
+  .gear-hint {
+    bottom: 10px;
   }
 
   .gear.is-live .gear-head {
@@ -6273,14 +6332,13 @@ html[data-theme="oled"] .gear-strip button {
     display: block;
   }
 
-  /* The pictures come first here, so they never slide out of reach. */
   .has-notes .gear-under {
     gap: 0;
   }
 
   .has-notes .gear-notes {
-    order: 1;
     margin-top: 10px;
+    padding-bottom: 12px;
     font-size: 14px;
     line-height: 20px;
   }
@@ -6311,7 +6369,7 @@ html[data-theme="oled"] .gear-strip button {
 
 @media (min-width: 640px) and (max-width: 980px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
   .gear.is-live .gear-head,
-  .gear-bar,
+  .gear-strip,
   .gear-under {
     margin-left: calc(100% - 288px);
   }
@@ -6321,9 +6379,53 @@ html[data-theme="oled"] .gear-strip button {
   }
 }
 
+/* Wide enough for the buttons to sit inside the stage here too. */
+@media (min-width: 560px) and (max-width: 980px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
+  .gear-view {
+    --foot: 40px;
+  }
+
+  .gear-view .gear-bar {
+    position: absolute;
+    right: 262px;
+    bottom: 10px;
+    left: 10px;
+    margin: 0;
+  }
+
+  .gear-arrow,
+  .gear-tools button {
+    background: var(--bg);
+  }
+
+  html[data-theme="oled"] .gear-arrow,
+  html[data-theme="oled"] .gear-tools button {
+    background: var(--bg);
+  }
+
+  .gear-hint {
+    bottom: 58px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 980px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
+  .gear-view .gear-bar {
+    right: 314px;
+  }
+}
+
+@media (min-width: 800px) and (max-width: 980px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
+  .gear-view {
+    --foot: 0px;
+  }
+
+  .gear-hint {
+    bottom: 10px;
+  }
+}
+
 /* With more height there is room to breathe. */
 @media (min-width: 640px) and (max-width: 980px) and (min-height: 380px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
-  .gear-bar,
   .gear-caption,
   .gear-strip {
     margin-top: 16px;

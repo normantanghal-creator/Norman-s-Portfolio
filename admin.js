@@ -1893,7 +1893,7 @@ function gearCard(piece) {
   name.textContent = piece.name;
   const count = document.createElement("small");
   const text = document.createElement("textarea");
-  text.rows = 3;
+  text.rows = 7;
   text.maxLength = GEAR_NOTE_MAX;
   text.placeholder = "Why you chose it. Leave empty to show nothing.";
   text.dataset.gear = piece.id;

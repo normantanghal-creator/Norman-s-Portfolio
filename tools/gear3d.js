@@ -159,6 +159,8 @@ function create(canvas, options) {
   // How far the picture is pushed off the middle while zoomed in, in half stage widths and heights.
   const pan = { x: 0, y: 0 };
   const panGoal = { x: 0, y: 0 };
+  // The share of the stage's height that the buttons cover along the bottom. The piece stands above it.
+  let covered = 0;
   // The outline of the piece at normal size, in the same units.
   const reachOf = { left: -1, right: 1, low: -1, high: 1 };
   let homing = false;
@@ -319,6 +321,7 @@ function create(canvas, options) {
     const height = Math.max(1, Math.round(box.height * ratio * cap));
     if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
     view.aspect = width / height;
+    covered = Math.min(0.4, (parseFloat(getComputedStyle(canvas).getPropertyValue("--foot")) || 0) / box.height);
     dirty = true;
     wake();
   }
@@ -326,10 +329,10 @@ function create(canvas, options) {
   function draw() {
     // The model sits inside a ball of radius 1, so no angle is ever cut off at normal size.
     const half = Math.tan((FOV * Math.PI) / 360);
-    const reach = 1.03 / Math.sin(Math.atan(half * Math.min(1, view.aspect)));
+    const reach = 1.03 / Math.sin(Math.atan(half * Math.min(1, view.aspect / (1 - covered))));
     view.position.set(0, reach * 0.09, reach);
     view.lookAt(0, 0, 0);
-    view.zoom = zoom;
+    view.zoom = zoom * (1 - covered);
     view.updateProjectionMatrix();
     view.updateMatrixWorld();
     let low = 0;
@@ -343,7 +346,7 @@ function create(canvas, options) {
       reachOf.high = Math.max(reachOf.high, step3.y);
     });
     view.projectionMatrix.elements[8] = -pan.x;
-    view.projectionMatrix.elements[9] = -pan.y;
+    view.projectionMatrix.elements[9] = -pan.y - covered;
     view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
     ground.update(renderer, low - 0.012);
     renderer.render(scene, view);

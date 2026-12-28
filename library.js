@@ -25,7 +25,7 @@ const seedLibrary = {
   gear: {},
 };
 
-const GEAR_NOTE_MAX = 300;
+const GEAR_NOTE_MAX = 1000;
 
 // Why Norman chose each piece on the Gear page, by the piece's id.
 function cleanGear(notes) {

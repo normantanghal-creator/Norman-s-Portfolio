@@ -302,6 +302,8 @@
       if (far < least) { least = far; best = node; }
     });
     if (best) best.focus();
+    // A long note on a small TV can reach past the screen.
+    else if (tall) window.scrollBy(0, tall * 80);
   }
 
   function byKeys(on) {
@@ -355,7 +357,9 @@
   // Where a point of the page lies on the stage: -1 to 1, left to right and bottom to top.
   function place(x, y) {
     var box = canvas.getBoundingClientRect();
-    return { x: ((x - box.left) / Math.max(1, box.width)) * 2 - 1, y: 1 - ((y - box.top) / Math.max(1, box.height)) * 2 };
+    // On phones the buttons cover the bottom of the stage, and the piece stands in the middle of the rest.
+    var foot = parseFloat(window.getComputedStyle(canvas).getPropertyValue("--foot")) || 0;
+    return { x: ((x - box.left) / Math.max(1, box.width)) * 2 - 1, y: 1 - ((y - box.top) * 2 + foot) / Math.max(1, box.height) };
   }
 
   function middle(points) {
@@ -496,12 +500,14 @@
     note.style.maxWidth = Math.ceil(most) + "px";
   }
 
-  // Phones take the height of the notes off the stage.
+  // Phones give up only enough of the stage to show how a note begins. The rest is further down the page.
   function fitNotes() {
     if (view.classList.contains("has-notes")) {
       [].forEach.call(notes.children, function (note) { even(note, notes.clientWidth); });
     }
-    view.style.setProperty("--notes", view.classList.contains("has-notes") ? notes.offsetHeight + "px" : "0px");
+    var tallest = 0;
+    [].forEach.call(notes.children, function (note) { if (note.textContent) tallest = Math.max(tallest, note.offsetHeight); });
+    view.style.setProperty("--notes", Math.min(80, tallest) + "px");
   }
 
   // The last notes seen show at once, then the current ones arrive.
@@ -541,6 +547,16 @@
   window.addEventListener("resize", resize);
   // The words change width when the site's own font arrives.
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitNotes);
+
+  // On phones and tablets the pictures sit right under the stage, on computers beside the title.
+  var small = window.matchMedia && window.matchMedia("(max-width: 980px)");
+  function seat() {
+    if (small && small.matches) find(".gear-show").appendChild(strip);
+    else find(".gear-under").appendChild(strip);
+  }
+  seat();
+  if (small && small.addEventListener) small.addEventListener("change", seat);
+  else if (small && small.addListener) small.addListener(seat);
 
   hints();
   if (window.matchMedia) {

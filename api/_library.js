@@ -17,7 +17,7 @@ function gearNotes(input) {
   const notes = {};
   if (!input || typeof input !== "object") return notes;
   Object.keys(input).slice(0, 60).forEach((id) => {
-    const note = text(String(input[id] || "").replace(/\s+/g, " "), 300);
+    const note = text(String(input[id] || "").replace(/\s+/g, " "), 1000);
     if (/^[a-z0-9]{1,40}$/.test(id) && note) notes[id] = note;
   });
   return notes;
