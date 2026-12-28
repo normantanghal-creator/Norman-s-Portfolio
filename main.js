@@ -233,7 +233,12 @@ if (typeof loadLibrary === "function" && document.querySelector("#featured")) {
 } else if (typeof fetchLibrary === "function" && typeof loadLibrary === "function") {
   const cached = loadLibrary();
   warmPhotos(homePhotoSources(cached));
-  fetchLibrary().then((remote) => warmPhotos(homePhotoSources(remote || cached)));
+  fetchLibrary().then((remote) => {
+    warmPhotos(homePhotoSources(remote || cached));
+    // Kept as well as announced, for scripts that start after it arrives.
+    window.normanLibrary = remote || cached;
+    document.dispatchEvent(new CustomEvent("norman-library"));
+  });
 }
 paintDemos();
 

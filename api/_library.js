@@ -13,6 +13,16 @@ function stamp(on, value) {
   return on && Number.isFinite(Number(value)) ? Number(value) : 0;
 }
 
+function gearNotes(input) {
+  const notes = {};
+  if (!input || typeof input !== "object") return notes;
+  Object.keys(input).slice(0, 60).forEach((id) => {
+    const note = text(String(input[id] || "").replace(/\s+/g, " "), 300);
+    if (/^[a-z0-9]{1,40}$/.test(id) && note) notes[id] = note;
+  });
+  return notes;
+}
+
 export function cleanLibrary(input) {
   if (!input || !Array.isArray(input.photos) || !Array.isArray(input.categories)) return null;
   const categories = [];
@@ -60,5 +70,6 @@ export function cleanLibrary(input) {
     profileImage: input.profileImage === "none" ? "none" : (keyFromPublicUrl(input.profileImage) ? String(input.profileImage) : ""),
   };
   if (Array.isArray(input.services)) library.services = services;
+  library.gear = gearNotes(input.gear);
   return library;
 }

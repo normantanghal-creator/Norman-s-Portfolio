@@ -3859,6 +3859,49 @@ html[data-theme="oled"] .banner-styles button.is-on {
   cursor: pointer;
 }
 
+#gear-notes {
+  display: grid;
+  gap: 12px;
+}
+
+.gear-note-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+
+.gear-note-card img {
+  width: 104px;
+  height: 104px;
+  flex: none;
+  object-fit: contain;
+}
+
+.gear-note-card label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gear-note-card strong {
+  color: var(--text);
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  .gear-note-card {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .gear-note-card img {
+    width: 64px;
+    height: 64px;
+  }
+}
+
 html[data-theme="dark"] .site-service {
   background: #2a2a2a;
 }
@@ -5338,6 +5381,42 @@ html[data-theme="oled"] .gear-stage {
   vertical-align: -0.035em;
 }
 
+/* Why the piece was chosen. All notes share one spot, as the titles do. */
+.gear-notes {
+  display: none;
+}
+
+.has-notes .gear-notes {
+  display: grid;
+  align-items: start;
+  max-width: 68ch;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.gear-notes p {
+  grid-area: 1 / 1;
+  margin: 0;
+  visibility: hidden;
+  overflow-wrap: break-word;
+}
+
+.gear-notes .is-on {
+  visibility: visible;
+}
+
+.has-notes .gear-under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 24px;
+}
+
+.has-notes .gear-strip {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+
 .gear-count {
   position: absolute;
   top: 18px;
@@ -5569,8 +5648,8 @@ html[data-theme="oled"] .gear-strip button {
   .gear-stage {
     flex: none;
     height: 420px;
-    height: calc(100vh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines));
-    height: calc(100svh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines));
+    height: calc(100vh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines) - var(--notes, 0px));
+    height: calc(100svh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines) - var(--notes, 0px));
     min-height: 200px;
     max-height: 760px;
     border-radius: 20px;
@@ -5614,6 +5693,21 @@ html[data-theme="oled"] .gear-strip button {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
+  }
+
+  .has-notes .gear-under {
+    display: flex;
+    gap: 8px;
+  }
+
+  .has-notes .gear-notes {
+    max-width: none;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .has-notes .gear-strip {
+    margin-top: 4px;
   }
 
   .gear-strip button {
@@ -6168,6 +6262,18 @@ html[data-theme="oled"] .gear-strip button {
     display: block;
   }
 
+  /* The pictures come first here, so they never slide out of reach. */
+  .has-notes .gear-under {
+    gap: 0;
+  }
+
+  .has-notes .gear-notes {
+    order: 1;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
   .gear-bar,
   .gear-caption,
   .gear-strip {
@@ -6283,6 +6389,11 @@ html[data-theme="oled"] .gear-strip button {
     top: calc(var(--tv) * 24);
     left: calc(var(--tv) * 32);
     font-size: calc(var(--tv) * 26);
+    line-height: calc(var(--tv) * 34);
+  }
+
+  .is-tv .has-notes .gear-notes {
+    font-size: calc(var(--tv) * 24);
     line-height: calc(var(--tv) * 34);
   }
 

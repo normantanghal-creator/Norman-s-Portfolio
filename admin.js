@@ -200,7 +200,9 @@ async function connectCloud() {
   data.heroStyle = remote.heroStyle;
   data.profileImage = remote.profileImage || "";
   data.services = remote.services;
+  data.gear = remote.gear;
   if (view === "site") renderSite();
+  if (view === "gear") renderGear();
   clearEdit();
   refreshCategorySelects();
   renderCategories();
@@ -322,6 +324,7 @@ const search = document.querySelector("#search");
 const upload = document.querySelector("#upload");
 const categoriesForm = document.querySelector("#categories");
 const siteForm = document.querySelector("#site");
+const gearForm = document.querySelector("#gear");
 const categoryList = document.querySelector("#category-list");
 const edit = document.querySelector("#edit");
 const editFields = document.querySelector("#edit-fields");
@@ -368,6 +371,8 @@ function showPanel(name) {
   categoriesForm.hidden = name !== "categories";
   siteForm.hidden = name !== "site";
   if (name === "site") renderSite();
+  gearForm.hidden = name !== "gear";
+  if (name === "gear") renderGear();
   document.querySelector("#cat-add").hidden = name !== "categories";
   if (name !== "categories") document.querySelector("#cat-prompt").classList.remove("is-on");
   edit.hidden = !showPhotos;
@@ -379,6 +384,7 @@ function showPanel(name) {
     else if (name === "upload") title.textContent = "Upload";
     else if (name === "categories") title.textContent = "Categories";
     else if (name === "site") title.textContent = "About & services";
+    else if (name === "gear") title.textContent = "Gear";
     else title.textContent = "Photographs";
   }
   if (name !== "library") {
@@ -516,6 +522,7 @@ function renderList() {
     else if (view === "upload") note.textContent = "Add photographs here. Titles can be filled in as they upload.";
     else if (view === "categories") note.textContent = "These groups show up on the work page.";
     else if (view === "site") note.textContent = "The home banner, About me, and the services.";
+    else if (view === "gear") note.textContent = "Why you chose each piece. It shows under its name on the Gear page.";
     else note.textContent = view === "library" && !term ? (picking ? "Drag across the photographs to select them." : "Drag a photograph to arrange the work page.") : `${matches.length} photographs`;
   }
   if (setup) {
@@ -1846,6 +1853,89 @@ siteForm.addEventListener("submit", async (event) => {
 });
 
 siteForm.about.addEventListener("input", () => siteForm.about.classList.remove("is-bad"));
+
+const gearNotes = document.querySelector("#gear-notes");
+let gearPieces = null;
+
+// The pieces are read from the Gear page itself, so one added there shows up here too.
+function loadGearPieces() {
+  if (!gearPieces) {
+    gearPieces = fetch("gear.html")
+      .then((res) => (res.ok ? res.text() : Promise.reject(new Error("No gear page"))))
+      .then((html) => {
+        const page = new DOMParser().parseFromString(html, "text/html");
+        const pieces = [...page.querySelectorAll("[data-gear]")].map((row) => ({
+          id: row.dataset.gear,
+          name: safeText(row.querySelector("strong")?.textContent, 80),
+        }));
+        const known = pieces.filter((piece) => /^[a-z0-9]{1,40}$/.test(piece.id));
+        if (!known.length) throw new Error("No gear on the page");
+        return known;
+      });
+    gearPieces.catch(() => {
+      gearPieces = null;
+    });
+  }
+  return gearPieces;
+}
+
+function gearCard(piece) {
+  const card = document.createElement("div");
+  card.className = "site-service gear-note-card";
+  const picture = document.createElement("img");
+  picture.src = `gear/${piece.id}.webp`;
+  picture.alt = "";
+  picture.draggable = false;
+  const copy = document.createElement("label");
+  const top = document.createElement("span");
+  top.className = "site-service-top";
+  const name = document.createElement("strong");
+  name.textContent = piece.name;
+  const count = document.createElement("small");
+  const text = document.createElement("textarea");
+  text.rows = 3;
+  text.maxLength = GEAR_NOTE_MAX;
+  text.placeholder = "Why you chose it. Leave empty to show nothing.";
+  text.dataset.gear = piece.id;
+  text.value = data.gear[piece.id] || "";
+  const paintCount = () => {
+    count.textContent = `${text.value.length} / ${GEAR_NOTE_MAX}`;
+  };
+  text.addEventListener("input", paintCount);
+  paintCount();
+  top.append(name, count);
+  copy.append(top, text);
+  card.append(picture, copy);
+  return card;
+}
+
+async function renderGear() {
+  const save = gearForm.querySelector(".site-save");
+  try {
+    const pieces = await loadGearPieces();
+    gearNotes.replaceChildren(...pieces.map(gearCard));
+    save.hidden = false;
+  } catch {
+    gearNotes.textContent = "The list of gear could not be loaded. Reload the page.";
+    save.hidden = true;
+  }
+}
+
+gearForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const previous = data.gear;
+  const next = { ...data.gear };
+  gearNotes.querySelectorAll("textarea").forEach((text) => {
+    next[text.dataset.gear] = text.value;
+  });
+  data.gear = cleanGear(next);
+  if (!persist()) {
+    data.gear = previous;
+    return;
+  }
+  renderGear();
+  done("Saved", "The Gear page is updated.");
+});
 
 function renderCategories() {
   categoryList.replaceChildren();

@@ -26,6 +26,7 @@
   var strip = find(".gear-strip");
   var caption = find(".gear-caption");
   var titles = find(".gear-titles");
+  var notes = find(".gear-notes");
   var kinds = [].slice.call(document.querySelectorAll(".gear-kinds button"));
   var hint = find(".gear-hint");
   var turning = false;
@@ -142,7 +143,9 @@
     picture.querySelector("img").setAttribute("decoding", "sync");
     still.appendChild(picture);
     find(".gear-name").textContent = item.name + ", " + (index + 1) + " of " + items.length;
-    [].forEach.call(titles.children, function (title, i) { title.className = i === index ? "is-on" : ""; });
+    [titles, notes].forEach(function (list) {
+      [].forEach.call(list.children, function (part, i) { part.className = i === index ? "is-on" : ""; });
+    });
     find(".gear-count").textContent = (index + 1) + " / " + items.length;
     canvas.setAttribute("aria-label", item.name + ", 3D view");
     [].forEach.call(strip.children, function (thumb, i) {
@@ -461,6 +464,65 @@
     }, true);
   });
 
+  // Why each piece was chosen, written in the admin. Like the titles, all notes share one spot, so the page does
+  // not jump from piece to piece. Without any notes the page has no room for them at all.
+  function paintNotes(written) {
+    var any = false;
+    notes.textContent = "";
+    items.forEach(function (item, index) {
+      var note = document.createElement("p");
+      note.textContent = (written && written[item.id]) || "";
+      note.className = index === current ? "is-on" : "";
+      any = any || Boolean(note.textContent);
+      notes.appendChild(note);
+    });
+    view.classList.toggle("has-notes", any);
+    fitNotes();
+  }
+
+  // Makes the lines of a note about equally long, by finding the narrowest width that needs no extra line.
+  // Browsers can do this themselves, but the older ones do not and the newer ones stop after a few lines.
+  function even(note, room) {
+    note.style.maxWidth = "";
+    var tall = note.offsetHeight;
+    var least = room / 2;
+    var most = room;
+    while (note.textContent && most - least > 2) {
+      var middle = (least + most) / 2;
+      note.style.maxWidth = middle + "px";
+      if (note.offsetHeight > tall || note.scrollWidth > note.clientWidth) least = middle;
+      else most = middle;
+    }
+    note.style.maxWidth = Math.ceil(most) + "px";
+  }
+
+  // Phones take the height of the notes off the stage.
+  function fitNotes() {
+    if (view.classList.contains("has-notes")) {
+      [].forEach.call(notes.children, function (note) { even(note, notes.clientWidth); });
+    }
+    view.style.setProperty("--notes", view.classList.contains("has-notes") ? notes.offsetHeight + "px" : "0px");
+  }
+
+  // The last notes seen show at once, then the current ones arrive.
+  var NOTES = "norman-gear-notes";
+  var seen = null;
+  try {
+    seen = JSON.parse(localStorage.getItem(NOTES));
+  } catch (error) {
+    seen = null;
+  }
+  function freshNotes() {
+    var fresh = window.normanLibrary.gear || {};
+    if (JSON.stringify(fresh) !== JSON.stringify(seen)) paintNotes(fresh);
+    try {
+      localStorage.setItem(NOTES, JSON.stringify(fresh));
+    } catch (error) {
+      // They are fetched again next time.
+    }
+  }
+  document.addEventListener("norman-library", freshNotes);
+
   function rest() {
     if (viewer) viewer.awake(visible && !document.hidden);
   }
@@ -471,9 +533,14 @@
       rest();
     }).observe(stage);
   }
-  var resize = function () { if (viewer) viewer.size(); };
+  var resize = function () {
+    fitNotes();
+    if (viewer) viewer.size();
+  };
   if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
   window.addEventListener("resize", resize);
+  // The words change width when the site's own font arrives.
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitNotes);
 
   hints();
   if (window.matchMedia) {
@@ -485,4 +552,6 @@
   stage.setAttribute("aria-label", "3D view. Press Enter, then use the arrow keys to turn it.");
   page.classList.add("is-live");
   show(0);
+  paintNotes(seen);
+  if (window.normanLibrary) freshNotes();
 })();

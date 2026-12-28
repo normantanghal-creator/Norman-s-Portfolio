@@ -22,7 +22,21 @@ const seedLibrary = {
     { title: "Demo", text: "A demo sentence about a service. Swap this when the real list is ready." },
     { title: "Demo", text: "A demo sentence about a service. Swap this when the real list is ready." },
   ],
+  gear: {},
 };
+
+const GEAR_NOTE_MAX = 300;
+
+// Why Norman chose each piece on the Gear page, by the piece's id.
+function cleanGear(notes) {
+  const clean = {};
+  if (!notes || typeof notes !== "object") return clean;
+  Object.keys(notes).slice(0, 60).forEach((id) => {
+    const note = safeText(String(notes[id] || "").replace(/\s+/g, " "), GEAR_NOTE_MAX);
+    if (/^[a-z0-9]{1,40}$/.test(id) && note) clean[id] = note;
+  });
+  return clean;
+}
 
 const SERVICES_MIN = 0;
 const SERVICES_MAX = 6;
@@ -178,6 +192,7 @@ function cleanLibrary(data) {
     heroStyle: data.heroStyle === "solid" ? "solid" : "overlay",
     profileImage: data.profileImage === "none" ? "none" : safeImage(data.profileImage),
     services: cleanServices(data.services),
+    gear: cleanGear(data.gear),
   };
 }
 
