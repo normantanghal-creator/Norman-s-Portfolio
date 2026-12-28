@@ -20,12 +20,13 @@ const types = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".ico": "image/x-icon",
+  ".gz": "application/gzip",
 };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
   if (url.pathname === "/website-2") url.pathname = "/";
-  else if (url.pathname.startsWith("/website-2/")) url.pathname = url.pathname.slice("/website-2".length);
+  else if (url.pathname.startsWith("/")) url.pathname = url.pathname.slice("/website-2".length);
   const api = url.pathname.match(/^\/api\/([a-z]+)$/);
   if (api) {
     let handler;
@@ -51,7 +52,7 @@ const server = http.createServer(async (req, res) => {
   if (!file.startsWith(root + sep) || file.includes(`${sep}node_modules${sep}`)) return res.writeHead(403).end();
   try {
     const body = await readFile(file);
-    res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream" });
+    res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
     res.end(body);
   } catch {
     res.writeHead(404).end("Not found");

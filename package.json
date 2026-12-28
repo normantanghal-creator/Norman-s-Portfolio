@@ -3,11 +3,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node dev.mjs"
+    "dev": "node dev.mjs",
+    "gear:build": "esbuild gear3d=tools/gear3d.js gear-work=tools/gear-work.js --bundle --minify --format=iife --target=es2018 --legal-comments=eof --outdir=gear",
+    "gear:models": "node tools/gear-models.mjs",
+    "gear:stills": "node tools/gear-stills.mjs",
+    "gear:update": "node tools/gear-update.mjs"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",
     "jose": "^6.2.12",
     "sharp": "^0.34.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
   }
 }

@@ -5018,41 +5018,408 @@ html[data-theme="oled"] .desk .modal button {
   border-color: #9a9a9a;
 }
 
-body:has(.gear-soon) .stage-scroll {
+/* This page scrolls by itself, so the plain list can be read even where the scripts do not run. */
+html.gear-page,
+html.gear-page body {
+  height: auto;
+  overflow: visible;
+}
+
+@media (min-width: 981px) {
+  html.gear-page .stage-scroll {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    padding-top: 72px;
+  }
+}
+
+/* The name of the piece is always three quarters of the page heading, on every screen. */
+.gear {
+  --head: 64px;
+  --title: calc(var(--head) * 0.75);
+  --lines: 1.12;
+  padding-top: 24px;
+}
+
+.gear.is-live h1 {
+  font-size: var(--head);
+}
+
+.gear-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gear-view,
+.gear-kinds,
+.gear.is-live .gear-group {
+  display: none;
+}
+
+.gear.is-live {
   display: flex;
   flex-direction: column;
+  gap: 24px;
+  height: calc(100vh / var(--fit) - 80px);
+  height: calc(100svh / var(--fit) - 80px);
+  min-height: 560px;
 }
 
-body:has(.gear-soon) #smooth {
+.gear.is-live .gear-kinds {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--bg-2);
+}
+
+html[data-theme="oled"] .gear-kinds,
+html[data-theme="oled"] .gear-stage {
+  background: var(--bg-3);
+}
+
+.gear-kinds button {
+  min-height: 36px;
+  padding: 8px 18px;
+  border-radius: 20px;
+  color: var(--muted);
+  font-family: var(--heading);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+
+.gear-kinds button[aria-pressed="true"] {
+  background: var(--btn);
+  color: var(--btn-text);
+}
+
+.gear.is-live .gear-view {
   flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 100%;
-  padding-top: 0;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
 }
 
-.gear-soon {
+.gear-show {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gear-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 28px;
+  background: var(--bg-2);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* One finger turns the model any way, so the top and underside can be seen. The stage never fills the
+   screen, which leaves room beside it to scroll. */
+.gear-view.is-3d .gear-stage {
+  touch-action: none;
+}
+
+.gear-stage.is-held {
+  cursor: grabbing;
+}
+
+.gear-view.no-3d .gear-stage {
+  cursor: default;
+}
+
+.gear-stage canvas,
+.gear-still,
+.gear-still img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gear-still img {
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.gear-stage canvas {
+  opacity: 0;
+}
+
+.gear-view.is-3d canvas {
+  opacity: 1;
+}
+
+.gear-view.is-3d .gear-still {
+  visibility: hidden;
+}
+
+.gear-hint {
+  position: absolute;
+  bottom: 32px;
+  left: 20px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.gear-view.is-3d:not(.is-used) .gear-hint {
+  opacity: 1;
+}
+
+.gear-arrow,
+.gear-tools button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  max-width: none;
-  min-height: 100%;
-  margin: 0;
-  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--text);
+  touch-action: manipulation;
 }
 
-.gear-soon p {
-  width: max-content;
+.gear-arrow {
+  position: absolute;
+  top: calc(50% - 22px);
+}
+
+.gear-arrow.is-prev {
+  left: 20px;
+}
+
+.gear-arrow.is-next {
+  right: 20px;
+}
+
+.gear-tools {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  gap: 8px;
+}
+
+.gear-view.no-3d .gear-tools {
+  display: none;
+}
+
+.gear-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.gear-stage:focus-visible,
+.gear-arrow:focus-visible,
+.gear-tools button:focus-visible,
+.gear-kinds button:focus-visible,
+.gear-strip button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* Moving with a keyboard or a TV remote. Older browsers do not know :focus-visible. */
+.is-keys a:focus,
+.is-keys button:focus,
+.is-keys summary:focus,
+.is-keys .gear-stage:focus {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+.is-keys .gear-arrow:focus,
+.is-keys .gear-tools button:focus,
+.is-keys .gear-kinds button:focus {
+  border-radius: 999px;
+}
+
+.is-keys .gear-stage:focus {
+  border-radius: 28px;
+}
+
+.is-keys .gear-stage.is-turning {
+  outline-width: 6px;
+}
+
+.gear-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.gear-caption {
+  position: relative;
+  min-width: 0;
+  touch-action: pan-y;
+}
+
+/* Read aloud. The drawn title beside it is for the eyes. */
+.gear-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  text-align: center;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.gear-titles {
+  display: grid;
+  align-items: center;
   font-family: var(--heading);
   font-weight: 600;
-  font-size: 56px;
-  line-height: 60px;
-  letter-spacing: -2.2px;
+  font-size: 48px;
+  font-size: var(--title);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  /* A phone's larger-text setting must not change it on its own, away from the heading. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.gear-titles > div {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.gear-titles span {
+  white-space: nowrap;
+}
+
+.gear-titles > .is-on {
+  visibility: visible;
+}
+
+.gear-titles svg {
+  display: inline-block;
+  margin-right: 0.06em;
+  overflow: visible;
+}
+
+/* Both marks have capitals 0.7em tall, like the text, and round letters that dip just under the line. */
+.gear-titles .is-sony {
+  width: 4.49em;
+  height: 0.785em;
+  vertical-align: -0.04em;
+}
+
+.gear-titles .is-sigma {
+  width: 3.65em;
+  height: 0.771em;
+  vertical-align: -0.035em;
+}
+
+.gear-count {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 24px;
+  pointer-events: none;
+}
+
+.gear-strip {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  touch-action: pan-y;
+}
+
+.gear-strip button {
+  width: 72px;
+  height: 72px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--bg-2);
+  touch-action: pan-y;
+}
+
+html[data-theme="oled"] .gear-strip button {
+  background: var(--bg-3);
+}
+
+.gear-strip button[aria-current="true"] {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.gear-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.gear-group {
+  margin-top: 40px;
+}
+
+.gear-group h2 {
+  margin: 0 0 16px;
+  font-family: var(--heading);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: -0.6px;
+}
+
+.gear-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gear-group li {
+  width: 260px;
+  max-width: 100%;
+}
+
+.gear-group img {
+  width: 100%;
+  height: auto;
+  border-radius: 20px;
+  background: var(--bg-2);
+}
+
+.gear-group strong {
+  display: block;
+  margin-top: 12px;
+  font-family: var(--heading);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 24px;
 }
 
 @media (max-width: 980px) {
@@ -5160,14 +5527,105 @@ body:has(.gear-soon) #smooth {
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--text) 22%, transparent), 0 0 18px color-mix(in srgb, var(--text) 42%, transparent);
   }
 
-  body:has(.gear-soon) .stage-scroll {
-    min-height: calc(100vh - var(--nav-space, 108px));
+  .gear {
+    --head: 44px;
+    padding: 12px 0 40px;
   }
 
-  .gear-soon p {
-    font-size: 40px;
-    line-height: 44px;
-    letter-spacing: -1.6px;
+  .gear.is-live {
+    gap: 12px;
+    height: auto;
+    min-height: 0;
+    padding-bottom: 16px;
+  }
+
+  .gear.is-live .gear-view {
+    gap: 12px;
+  }
+
+  .gear-kinds button {
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 22px;
+  }
+
+  .gear.is-live .gear-kinds {
+    padding: 0;
+  }
+
+  .gear-show {
+    flex: none;
+    gap: 12px;
+  }
+
+  .gear-count {
+    top: 10px;
+    left: 14px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* What is left after the title, buttons and pictures, so the whole viewer fits on one screen. */
+  .gear-stage {
+    flex: none;
+    height: 420px;
+    height: calc(100vh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines));
+    height: calc(100svh - var(--nav-space, 62px) - 236px - var(--title) * var(--lines));
+    min-height: 200px;
+    max-height: 760px;
+    border-radius: 20px;
+  }
+
+  /* On small screens the buttons get their own row, clear of the model. */
+  .gear-bar {
+    display: flex;
+    gap: 8px;
+  }
+
+  .gear-arrow,
+  .gear-arrow.is-prev,
+  .gear-arrow.is-next,
+  .gear-tools {
+    position: static;
+  }
+
+  .gear-tools {
+    margin-left: auto;
+  }
+
+  .gear-arrow,
+  .gear-tools button {
+    background: var(--bg-2);
+  }
+
+  html[data-theme="oled"] .gear-arrow,
+  html[data-theme="oled"] .gear-tools button {
+    background: var(--bg-3);
+  }
+
+  .gear-hint {
+    left: 0;
+    right: 0;
+    bottom: 10px;
+    text-align: center;
+  }
+
+  .gear-under {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .gear-strip button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 96px;
+    height: 60px;
+  }
+
+  .gear-group li {
+    width: calc(50% - 12px);
   }
 }
 
@@ -5567,4 +6025,323 @@ body:has(.gear-soon) #smooth {
 
 .hero.is-overlay > .photo-credit {
   z-index: 2;
+}
+
+@media (max-width: 640px) {
+  .gear {
+    --head: 36px;
+  }
+}
+
+/* Here the longest name takes two lines, and every name gets the same room. */
+@media (max-width: 519px) {
+  .gear {
+    --lines: 2.24;
+  }
+}
+
+@media (max-width: 430px) {
+  .gear {
+    --head: 32px;
+  }
+
+  .gear.is-live h1 {
+    line-height: 36px;
+  }
+
+  .gear-strip {
+    gap: 4px;
+  }
+}
+
+/* The smallest screens: two rows of pictures keep every one easy to tap. */
+@media (max-width: 310px) {
+  .gear-strip {
+    flex-wrap: wrap;
+  }
+
+  .gear-strip button {
+    flex: 1 1 30%;
+    max-width: none;
+    height: 48px;
+  }
+
+  .gear.is-live .gear-head {
+    gap: 8px;
+  }
+
+  .gear {
+    --head: 26px;
+  }
+
+  .gear.is-live h1 {
+    line-height: 32px;
+    letter-spacing: -1.2px;
+  }
+
+  .gear-kinds button {
+    padding: 8px 10px;
+  }
+
+  .gear-bar,
+  .gear-tools {
+    gap: 4px;
+  }
+
+  .gear-stage {
+    max-height: calc(100vh - var(--nav-space, 62px) - 280px - var(--title) * var(--lines));
+    max-height: calc(100svh - var(--nav-space, 62px) - 280px - var(--title) * var(--lines));
+  }
+}
+
+@media (max-width: 255px) {
+  .gear-arrow,
+  .gear-tools button {
+    width: 40px;
+  }
+}
+
+/* Phones on their side, open foldables and small TVs: the stage takes the left, everything else the right. */
+@media (min-width: 480px) and (max-width: 980px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
+  .gear-page .nav,
+  .gear-page .nav-inner {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .gear-page .brand-row {
+    margin-bottom: 0;
+  }
+
+  .gear.is-live {
+    position: relative;
+    display: block;
+    height: calc(100vh - var(--nav-space, 48px) - 12px);
+    height: calc(100svh - var(--nav-space, 48px) - 12px);
+    min-height: 224px;
+    padding: 4px 0 0;
+    --head: 24px;
+  }
+
+  .gear.is-live .gear-head,
+  .gear-bar,
+  .gear-under {
+    margin-left: calc(100% - 240px);
+  }
+
+  .gear.is-live .gear-head {
+    gap: 8px;
+  }
+
+  .gear.is-live h1 {
+    line-height: 28px;
+    letter-spacing: -1px;
+  }
+
+  .gear-kinds button {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .gear.is-live .gear-view,
+  .gear-show {
+    display: block;
+  }
+
+  /* So the stage is measured against the whole page area, not this row. */
+  .gear-show {
+    position: static;
+  }
+
+  .gear-stage {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    right: 252px;
+    bottom: 0;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .gear-under {
+    display: block;
+  }
+
+  .gear-bar,
+  .gear-caption,
+  .gear-strip {
+    margin-top: 6px;
+  }
+
+  .gear-bar,
+  .gear-tools {
+    gap: 5px;
+  }
+
+  .gear-strip {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .gear-strip button {
+    flex: 1 1 0;
+    height: 44px;
+    padding: 2px;
+    border-radius: 10px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 980px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
+  .gear.is-live .gear-head,
+  .gear-bar,
+  .gear-under {
+    margin-left: calc(100% - 288px);
+  }
+
+  .gear-stage {
+    right: 304px;
+  }
+}
+
+/* With more height there is room to breathe. */
+@media (min-width: 640px) and (max-width: 980px) and (min-height: 380px) and (max-height: 700px) and (min-aspect-ratio: 6/5) {
+  .gear-bar,
+  .gear-caption,
+  .gear-strip {
+    margin-top: 16px;
+  }
+}
+
+/* Too short for the row of pictures; the arrows still reach every piece. */
+@media (min-width: 480px) and (max-width: 980px) and (max-height: 270px) and (min-aspect-ratio: 6/5) {
+  .gear.is-live .gear-strip {
+    display: none;
+  }
+}
+
+/* The site is drawn at 0.9 on tablets, so this comes out at 44 px for a finger. */
+@media (min-width: 981px) and (pointer: coarse) {
+  .gear-arrow,
+  .gear-tools button {
+    width: 50px;
+    height: 50px;
+    border-radius: 25px;
+  }
+
+  .gear-kinds button {
+    min-height: 42px;
+  }
+}
+
+/* TVs are read from across the room. Sizes follow the height of the screen: 24 is about 24 px at 1080p. */
+@media (min-width: 981px) {
+  .is-tv {
+    --tv: calc(100vh / var(--fit) / 1080);
+  }
+
+  .is-tv .nav-inner {
+    padding: 0 calc(var(--tv) * 64);
+  }
+
+  .is-tv .gear {
+    max-width: none;
+    padding-right: calc(var(--tv) * 64);
+    padding-left: calc(var(--tv) * 64);
+    padding-bottom: calc(var(--tv) * 40);
+  }
+
+  .is-tv .brand,
+  .is-tv .nav-links,
+  .is-tv .nav-links .contact-btn,
+  .is-tv .saipan,
+  .is-tv .gear-kinds button,
+  .is-tv .gear-hint {
+    font-size: calc(var(--tv) * 24);
+    line-height: calc(var(--tv) * 30);
+  }
+
+  .is-tv .gear-kinds button {
+    min-height: calc(var(--tv) * 56);
+    padding: calc(var(--tv) * 10) calc(var(--tv) * 28);
+    border-radius: 999px;
+  }
+
+  .is-tv .gear.is-live .gear-kinds {
+    border-radius: 999px;
+  }
+
+  .is-tv .gear {
+    --head: calc(var(--tv) * 76);
+  }
+
+  .is-tv .gear.is-live h1 {
+    line-height: 1.12;
+  }
+
+  .is-tv .gear-count {
+    top: calc(var(--tv) * 24);
+    left: calc(var(--tv) * 32);
+    font-size: calc(var(--tv) * 26);
+    line-height: calc(var(--tv) * 34);
+  }
+
+  .is-tv .gear-arrow,
+  .is-tv .gear-tools button {
+    width: calc(var(--tv) * 72);
+    height: calc(var(--tv) * 72);
+    border-radius: 999px;
+  }
+
+  .is-tv .gear-arrow {
+    top: calc(50% - var(--tv) * 36);
+  }
+
+  .is-tv .gear-tools {
+    gap: calc(var(--tv) * 16);
+  }
+
+  .is-tv .gear-arrow svg,
+  .is-tv .gear-tools svg {
+    width: calc(var(--tv) * 32);
+    height: calc(var(--tv) * 32);
+  }
+
+  .is-tv .gear-strip {
+    gap: calc(var(--tv) * 14);
+  }
+
+  .is-tv .gear-strip button {
+    width: calc(var(--tv) * 100);
+    height: calc(var(--tv) * 100);
+  }
+}
+
+/* Browsers from before 2021, common on TVs, do not space flex items with gap. */
+@supports not (inset: 0) {
+  .gear.is-live > * + *,
+  .gear.is-live .gear-view > * + * {
+    margin-top: 16px;
+  }
+
+  .gear-page .nav-links > * + *,
+  .gear-page .brand-row > * + * {
+    margin-left: 20px;
+  }
+
+  .gear-kinds button + button,
+  .gear-tools button + button,
+  .gear-strip button + button {
+    margin-left: 8px;
+  }
+
+  .gear-group li {
+    margin: 0 24px 24px 0;
+  }
+}
+
+@supports not (display: grid) {
+  .gear-titles > div:not(.is-on) {
+    display: none;
+  }
 }

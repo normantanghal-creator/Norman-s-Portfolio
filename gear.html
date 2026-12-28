@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="gear-page">
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; form-action 'self' mailto:" />
@@ -57,13 +57,98 @@
     </nav>
     <div class="stage-scroll">
     <div id="smooth">
-      <main class="page gear-soon">
-        <p>Coming soon</p>
+      <main class="page gear">
+        <header class="gear-head">
+          <h1>Gear</h1>
+          <div class="gear-kinds" role="group" aria-label="Kind of gear">
+            <button type="button" data-kind="camera" aria-pressed="true">Cameras</button>
+            <button type="button" data-kind="lens" aria-pressed="false">Lenses</button>
+          </div>
+        </header>
+        <section class="gear-view" id="gear-view" aria-label="Gear in 3D" data-engine="gear/gear3d.js">
+          <div class="gear-show">
+          <div class="gear-stage">
+            <div class="gear-still"></div>
+            <canvas role="img" aria-label="3D view"></canvas>
+            <span class="gear-count" aria-hidden="true"></span>
+            <p class="gear-hint" aria-hidden="true">Drag to spin</p>
+          </div>
+          <div class="gear-bar">
+            <button class="gear-arrow is-prev" type="button" data-act="prev" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12 4.5 6.5 10l5.5 5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="gear-arrow is-next" type="button" data-act="next" aria-label="Next"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 4.5 13.5 10 8 15.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="gear-tools">
+              <button type="button" data-act="out" aria-label="Zoom out"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" data-act="in" aria-label="Zoom in"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 10h10M10 5v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" data-act="reset" aria-label="Reset the view"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 7.5A6 6 0 1 1 4 10M4.5 3.5v4h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+          </div>
+          <div class="gear-under">
+            <div class="gear-caption">
+              <p class="gear-name" aria-live="polite"></p>
+              <div class="gear-titles" aria-hidden="true"></div>
+            </div>
+            <div class="gear-strip" role="group" aria-label="All gear"></div>
+          </div>
+        </section>
+        <section class="gear-group" aria-labelledby="gear-cameras">
+          <h2 id="gear-cameras">Cameras</h2>
+          <ul>
+            <li data-gear="a7v" data-kind="camera">
+              <picture>
+                <source srcset="gear/a7v.webp" type="image/webp" />
+                <img src="gear/a7v.png" alt="Sony A7 V" width="900" height="900" loading="lazy" />
+              </picture>
+              <strong>Sony A7 V</strong>
+            </li>
+            <li data-gear="a7cii" data-kind="camera">
+              <picture>
+                <source srcset="gear/a7cii.webp" type="image/webp" />
+                <img src="gear/a7cii.png" alt="Sony A7C II" width="900" height="900" loading="lazy" />
+              </picture>
+              <strong>Sony A7C II</strong>
+            </li>
+          </ul>
+        </section>
+        <section class="gear-group" aria-labelledby="gear-lenses">
+          <h2 id="gear-lenses">Lenses</h2>
+          <ul>
+            <li data-gear="gm70200" data-kind="lens">
+              <picture>
+                <source srcset="gear/gm70200.webp" type="image/webp" />
+                <img src="gear/gm70200.png" alt="Sony G Master 70–200mm f/2.8 II" width="900" height="900" loading="lazy" />
+              </picture>
+              <strong>Sony G Master 70–200mm f/2.8 II</strong>
+            </li>
+            <li data-gear="sigma2870" data-kind="lens">
+              <picture>
+                <source srcset="gear/sigma2870.webp" type="image/webp" />
+                <img src="gear/sigma2870.png" alt="Sigma 28–70mm f/2.8" width="900" height="900" loading="lazy" />
+              </picture>
+              <strong>Sigma 28–70mm f/2.8</strong>
+            </li>
+            <li data-gear="fe35" data-kind="lens">
+              <picture>
+                <source srcset="gear/fe35.webp" type="image/webp" />
+                <img src="gear/fe35.png" alt="Sony FE 35mm f/1.8" width="900" height="900" loading="lazy" />
+              </picture>
+              <strong>Sony FE 35mm f/1.8</strong>
+            </li>
+            <li data-gear="g50" data-kind="lens">
+              <picture>
+                <source srcset="gear/g50.webp" type="image/webp" />
+                <img src="gear/g50.png" alt="Sony G 50mm f/2.5" width="900" height="900" loading="lazy" />
+              </picture>
+              <strong>Sony G 50mm f/2.5</strong>
+            </li>
+          </ul>
+        </section>
       </main>
     </div>
     </div>
     <script src="library.js"></script>
     <script src="main.js"></script>
     <script src="credit.js"></script>
+    <script src="gear.js"></script>
   </body>
 </html>
