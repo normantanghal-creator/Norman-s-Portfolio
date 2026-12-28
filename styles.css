@@ -1227,14 +1227,31 @@ html[data-theme="oled"] .take-index i {
   height: 36px;
 }
 
-.maker-credit svg g {
-  fill: #f0d000;
-}
-
-html[data-theme="dark"] .maker-credit svg g,
-html[data-theme="oled"] .maker-credit svg g {
-  fill: #fffe97;
-}
+.maker-credit svg circle:nth-child(1) { fill: #fcba52; }
+.maker-credit svg circle:nth-child(2) { fill: #ff8163; }
+.maker-credit svg circle:nth-child(3) { fill: #ff8064; }
+.maker-credit svg circle:nth-child(4) { fill: #ff7f64; }
+.maker-credit svg circle:nth-child(5) { fill: #68e7e8; }
+.maker-credit svg circle:nth-child(6) { fill: #68e7e8; }
+.maker-credit svg circle:nth-child(7) { fill: #68e7e8; }
+.maker-credit svg circle:nth-child(8) { fill: #eed770; }
+.maker-credit svg circle:nth-child(9) { fill: #ebd772; }
+.maker-credit svg circle:nth-child(10) { fill: #ead772; }
+.maker-credit svg circle:nth-child(11) { fill: #ff6971; }
+.maker-credit svg circle:nth-child(12) { fill: #9d98f9; }
+.maker-credit svg circle:nth-child(13) { fill: #8cb0f9; }
+.maker-credit svg circle:nth-child(14) { fill: #7bc8f8; }
+.maker-credit svg circle:nth-child(15) { fill: #67e5f8; }
+.maker-credit svg circle:nth-child(16) { fill: #6ae6d6; }
+.maker-credit svg circle:nth-child(17) { fill: #6ce6c1; }
+.maker-credit svg circle:nth-child(18) { fill: #7ae4af; }
+.maker-credit svg circle:nth-child(19) { fill: #9ee09b; }
+.maker-credit svg circle:nth-child(20) { fill: #c7db85; }
+.maker-credit svg circle:nth-child(21) { fill: #f6cf66; }
+.maker-credit svg circle:nth-child(22) { fill: #f9c35b; }
+.maker-credit svg circle:nth-child(23) { fill: #fcba52; }
+.maker-credit svg circle:nth-child(24) { fill: #ffaf49; }
+.maker-credit svg circle:nth-child(25) { fill: #ff9658; }
 
 .maker-credit:hover {
   color: var(--text);
@@ -6082,7 +6099,7 @@ html[data-theme="oled"] .gear-strip button {
   box-sizing: border-box;
   max-width: 100%;
   margin: 0;
-  padding: 20px 12px 8px 8px;
+  padding: 8px;
   color: rgba(255, 255, 255, 0.94);
   font-family: var(--body);
   font-size: 12px;
@@ -6092,15 +6109,9 @@ html[data-theme="oled"] .gear-strip button {
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0));
+  background: none;
+  border: 0;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 10px rgba(0, 0, 0, 0.35);
-}
-
-.cover .demo > .photo-credit {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.94);
-  font-size: 12px;
-  line-height: 16px;
 }
 
 .photo-credit.is-fit {
