@@ -40,6 +40,22 @@ if (covers && catBox && density) {
     });
   }
 
+  // On phones the tiles are small, and 480 pixels on the short side fill them. Bigger tiles get the bigger photo.
+  function tileSize() {
+    if (gridWidth !== 1080) return gridWidth;
+    const frame = covers.querySelector(".demo");
+    const box = frame ? frame.getBoundingClientRect() : { width: covers.clientWidth / cols, height: 0 };
+    return Math.max(box.width, box.height || box.width * 1.34) * (window.devicePixelRatio || 1) <= 480 ? 480 : gridWidth;
+  }
+
+  // Turning the phone makes the tiles grow.
+  window.addEventListener("resize", () => {
+    if (gridWidth !== 1080 || tileSize() === 480) return;
+    covers.querySelectorAll("img").forEach((img) => {
+      if (/&w=480$/.test(img.src)) img.src = img.src.replace(/480$/, gridWidth);
+    });
+  });
+
   function renderCovers() {
     const list = photos();
     if (count) count.textContent = String(list.length);
@@ -64,7 +80,7 @@ if (covers && catBox && density) {
           img.alt = "";
           img.loading = "lazy";
           img.decoding = "async";
-          img.src = gridImage(src);
+          img.dataset.photo = src;
           frame.appendChild(img);
         }
         const meta = document.createElement("div");
@@ -77,6 +93,11 @@ if (covers && catBox && density) {
         article.append(frame, meta);
         article.addEventListener("click", () => openViewer(list.indexOf(photo)));
         covers.appendChild(article);
+      });
+      const size = tileSize();
+      covers.querySelectorAll("img").forEach((img) => {
+        img.src = gridImage(img.dataset.photo, size);
+        delete img.dataset.photo;
       });
       paintDemos();
       window.setTimeout(() => covers.classList.remove("is-refit"), 30);
@@ -161,7 +182,7 @@ if (covers && catBox && density) {
 
   fetchLibrary().then((remote) => {
     if (remote) library = remote;
-    warmPhotos(library.photos.filter((photo) => !photo.hidden).slice(0, 6).map((photo) => gridImage(photo.image)).filter(Boolean));
+    warmPhotos(library.photos.filter((photo) => !photo.hidden).slice(0, 6).map((photo) => gridImage(photo.image, tileSize())).filter(Boolean));
     renderCats();
     renderCovers();
   });

@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
+import { arrange } from "./gear-pack.js";
 import { shape } from "./gear-shape.js";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { unzipSync } from "three/addons/libs/fflate.module.js";
@@ -644,7 +645,7 @@ function pack(groups, axis) {
 
 function save(item, groups) {
   const result = pack(groups, [0, 0, 1]);
-  const file = gzipSync(result.file, { level: 9 });
+  const file = gzipSync(arrange(result.file), { level: 9 });
   writeFileSync(join(out, `${item}.glb.gz`), file);
   const [x, y, z] = result.size;
   console.log(`${item}: ${x} wide x ${y} tall x ${z} deep mm, ${result.triangles} triangles, ${result.materials} draws, ${(file.length / 1024).toFixed(0)} KB (${(result.file.length / 1024).toFixed(0)} KB unpacked)`);

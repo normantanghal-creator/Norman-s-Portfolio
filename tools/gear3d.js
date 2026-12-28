@@ -110,11 +110,12 @@ function grained() {
 
 async function unpack(bytes) {
   // Some hosts unpack .gz files on the way, so look at the bytes instead of trusting the name.
-  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.buffer;
-  if (window.DecompressionStream) {
-    return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  let file = bytes;
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    if (!window.DecompressionStream) return (await away("unzip", bytes)).buffer;
+    file = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
   }
-  return (await away("unzip", bytes)).buffer;
+  return (await away("restore", file)).buffer;
 }
 
 function create(canvas, options) {

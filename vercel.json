@@ -1,6 +1,12 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/gear/(.*)\\.(gz|webp|png)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=2592000" }]
+    }
+  ],
   "functions": {
     "api/preview.js": {
       "maxDuration": 60,

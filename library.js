@@ -70,7 +70,7 @@ const gridWidth = window.matchMedia("(max-width: 640px)").matches ? 1080 : 1400;
 function gridImage(value, width = gridWidth) {
   const image = safeImage(value);
   if (!image || image.startsWith("data:")) return image;
-  const size = width >= 2000 ? 2200 : width === 1080 ? 1080 : 1400;
+  const size = width >= 2000 ? 2200 : width === 1080 || width === 480 ? width : 1400;
   return `/api/preview?src=${encodeURIComponent(image)}&w=${size}`;
 }
 

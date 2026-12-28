@@ -232,9 +232,13 @@ if (typeof loadLibrary === "function" && document.querySelector("#featured")) {
   fetchLibrary().then((remote) => reveal(remote || cached));
 } else if (typeof fetchLibrary === "function" && typeof loadLibrary === "function") {
   const cached = loadLibrary();
-  warmPhotos(homePhotoSources(cached));
+  // The homepage photos are fetched ahead only once this page has its own things.
+  const loaded = new Promise((resolve) => {
+    if (document.readyState === "complete") resolve();
+    else window.addEventListener("load", () => resolve(), { once: true });
+  });
   fetchLibrary().then((remote) => {
-    warmPhotos(homePhotoSources(remote || cached));
+    loaded.then(() => window.setTimeout(() => warmPhotos(homePhotoSources(remote || cached)), 1500));
     // Kept as well as announced, for scripts that start after it arrives.
     window.normanLibrary = remote || cached;
     document.dispatchEvent(new CustomEvent("norman-library"));
